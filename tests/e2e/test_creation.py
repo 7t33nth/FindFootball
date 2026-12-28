@@ -75,10 +75,9 @@ async def test_dialog_survives_restart_and_expires_in_a_day(world: World) -> Non
     assert "максимум" in vasya.dm.text
 
     world.clock.advance(hours=24)
-    screen, sent = vasya.dm, len(world.telegram.screens(vasya.id))
-    assert "не актуален" in await vasya.presses(screen, "12")
+    assert "не актуален" in await vasya.presses(vasya.dm, "12")
     await vasya.writes("12")
-    assert len(world.telegram.screens(vasya.id)) == sent
+    assert "Не понял" in vasya.dm.text
 
 
 async def test_double_press_publishes_one_game(world: World) -> None:

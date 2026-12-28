@@ -1,7 +1,7 @@
 """Включение и выключение напоминаний."""
 
 from aiogram import F, Router
-from aiogram.filters import Command
+from aiogram.filters import Command, CommandStart, or_f
 from aiogram.types import CallbackQuery, Message
 
 from app import texts
@@ -24,5 +24,12 @@ async def switch(message: Message, services: Services, person: Person) -> None:
 def create_router() -> Router:
     router = Router(name="reminders")
     router.callback_query.register(mute, MuteButton.filter())
-    router.message.register(switch, Command("reminders"), F.chat.type == "private")
+    router.message.register(
+        switch,
+        F.chat.type == "private",
+        or_f(
+            Command("reminders"),
+            CommandStart(deep_link=True, magic=F.args == "reminders"),
+        ),
+    )
     return router

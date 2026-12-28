@@ -11,6 +11,7 @@ from app.application import build_application
 from app.config import get_settings
 from app.db.session import create_engine, create_sessions
 from app.domain.clock import SystemClock
+from app.handlers.common import set_commands
 
 
 async def run() -> None:
@@ -23,6 +24,7 @@ async def run() -> None:
     application = build_application(
         bot, create_sessions(engine), SystemClock(), bot_name=settings.bot_name
     )
+    await set_commands(bot)
     application.background.start()
     try:
         await application.dispatcher.start_polling(bot)
