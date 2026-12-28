@@ -45,6 +45,7 @@ class GameView:
     min_players: int | None
     max_players: int | None
     rules: str | None
+    is_demo: bool = False
     previous: dict[str, Any]
     confirm_deadline: datetime | None
     booker_id: int | None
@@ -152,6 +153,7 @@ async def build_view(session: AsyncSession, game: Game) -> GameView:
         min_players=game.min_players,
         max_players=game.max_players,
         rules=game.rules,
+        is_demo=game.is_demo,
         previous=load_terms(game.previous or {}),
         confirm_deadline=game.confirm_deadline,
         booker_id=game.booker_id,

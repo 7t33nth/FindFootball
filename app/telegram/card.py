@@ -104,6 +104,8 @@ def wanted(view: GameView) -> str:
 
 def _title(view: GameView) -> str:
     title = f"⚽ <b>{texts.STATUS_TITLES[view.status]}</b>"
+    if view.is_demo:
+        title += f" ({texts.CARD_DEMO})"
     if view.is_active and view.is_full:
         title += f"\n<b>{texts.CARD_FULL}</b>"
     return title
@@ -130,7 +132,8 @@ def _terms(view: GameView) -> list[str]:
         lines.append(_change(view, texts.CARD_DISTRICT, "district", texts.text))
     price = _change(view, texts.CARD_PRICE, "field_price", texts.money)
     if price and view.share is not None:
-        price += f", {texts.share_now(view.share)}"
+        show_share = texts.share_now if view.is_active else texts.share
+        price += f", {show_share(view.share)}"
     lines.append(price)
     if view.field_price is None:
         lines.append(_change(view, texts.CARD_APPROX_PRICE, "approx_price", texts.approx_price))
@@ -154,6 +157,8 @@ def _change(view: GameView, label: str, term: str, show: Callable[[Any], str]) -
 
 
 def _people(view: GameView) -> str:
+    if not view.is_active:
+        return f"<b>{texts.squad_size(view.people)}</b>"
     line = f"<b>{texts.people_line(view.people, view.min_players, view.max_players)}</b>"
     limits = {term: value for term, value in view.previous.items() if term in LIMITS}
     return f"{line} ({texts.previous_limits(limits)})" if limits else line

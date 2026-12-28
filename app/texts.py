@@ -260,6 +260,7 @@ STATUS_TITLES = {
     GameStatus.FINISHED: "Игра прошла",
     GameStatus.CANCELLED: "Игра отменена",
 }
+CARD_DEMO = "демо"
 CARD_FULL = "ЗАПОЛНЕНО"
 CARD_WHEN = "Когда"
 CARD_UNTIL = "До скольки"
@@ -282,6 +283,7 @@ CARD_BUTTON_GIVE_UP = "Отказаться от брони"
 CARD_BOOKING = "Поле бронирует {name}, ждём до {until}"
 CARD_BUTTON_INVITE = "Позвать из другого чата"
 CARD_EMPTY = "Пока никто не записался"
+CARD_NOBODY = "Никто не записался"
 
 
 def game_button(when: datetime, place: str | None) -> str:
@@ -290,11 +292,20 @@ def game_button(when: datetime, place: str | None) -> str:
 
 
 def share_now(value: int) -> str:
-    return f"сейчас по {money(value)} с человека"
+    return f"сейчас {share(value)}"
+
+
+def share(value: int) -> str:
+    return f"по {money(value)} с человека"
 
 
 def approx_price(value: int) -> str:
     return f"примерно {money(value)}"
+
+
+def squad_size(people: int) -> str:
+    """Состав игры, которая прошла или отменена."""
+    return f"В составе {count(people, 'человек', 'человека', 'человек')}" if people else CARD_NOBODY
 
 
 def people_line(people: int, minimum: int | None, maximum: int | None) -> str:
