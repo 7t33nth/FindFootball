@@ -269,6 +269,8 @@ async def _is_relevant(session: AsyncSession, game: Game, row: Notification, now
     kind = Kind(row.kind)
     if kind is Kind.CANCELLED:
         return True
+    if kind is Kind.ATTENDANCE:
+        return game.status is GameStatus.FINISHED and game.attendance_closed_at is None
     if game.status not in ACTIVE_STATUSES:
         return False
     signup = None if row.user_id is None else await _signup(session, game, row.user_id)

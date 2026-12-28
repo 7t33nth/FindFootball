@@ -262,7 +262,7 @@ async def draft_button(
             await show(callback, dropped)
         case "publish" | "save":
             try:
-                await _finish(callback, state, services, person)
+                await _finish(callback, state, services, person, clock)
             except Refusal as refusal:
                 if refusal.reason not in (Reason.START_IN_PAST, Reason.WINDOW_TOO_SOON):
                     raise
@@ -270,20 +270,24 @@ async def draft_button(
 
 
 async def _finish(
-    callback: CallbackQuery, state: FSMContext, services: Services, person: Person
+    callback: CallbackQuery,
+    state: FSMContext,
+    services: Services,
+    person: Person,
+    clock: Clock,
 ) -> None:
     data = await state.get_data()
     terms, before = Draft.from_dict(data["draft"]).terms(), _before(data)
     if before is not None:
         view = await services.games.change(data["game_id"], person.id, before, terms)
         await state.clear()
-        await show(callback, texts.CHANGES_SAVED, manage_keyboard(view))
+        await show(callback, texts.CHANGES_SAVED, manage_keyboard(view, clock.now()))
         return
     game = await services.games.create(person.id, data["chat_code"], data["thread_id"], terms)
     await state.clear()
     view = await services.games.managed(game.id, person.id)
     text = texts.PUBLISHED.format(chat=texts.text(game.chat_title))
-    await show(callback, text, manage_keyboard(view))
+    await show(callback, text, manage_keyboard(view, clock.now()))
 
 
 async def term_button(

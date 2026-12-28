@@ -1,6 +1,6 @@
 """Карточка игры: текст и кнопки. Строится только из снимка игры."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from typing import Any
 
 from aiogram.filters.callback_data import CallbackData
@@ -9,10 +9,8 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from app import config, texts
 from app.domain.status import GameStatus
 from app.services.views import GameView, PlayerView
+from app.telegram.fitting import fit, length
 from app.telegram.manage import ManageButton
-
-_MORE_RESERVE = 20  # место под «и ещё N»
-
 
 LIMITS = ("min_players", "max_players")
 
@@ -49,10 +47,10 @@ def card_text(view: GameView) -> str:
     queue = [_player(number, player) for number, player in enumerate(view.queue, start=1)]
     queue_title = f"\n\n{texts.CARD_QUEUE}:\n" if queue else ""
 
-    budget = config.MESSAGE_LIMIT - _length(head) - _length(queue_title) - 1
-    queue_size = min(_length("\n".join(queue)), budget // 3)
-    squad_text = _fit(squad, budget - queue_size)
-    queue_text = _fit(queue, budget - _length(squad_text))
+    budget = config.MESSAGE_LIMIT - length(head) - length(queue_title) - 1
+    queue_size = min(length("\n".join(queue)), budget // 3)
+    squad_text = fit(squad, budget - queue_size)
+    queue_text = fit(queue, budget - length(squad_text))
     body = f"{head}\n{squad_text}" if squad else head
     return f"{body}{queue_title}{queue_text}"
 
@@ -171,21 +169,3 @@ def _player(number: int, player: PlayerView) -> str:
     if player.unanswered:
         marks.append(texts.CARD_UNANSWERED)
     return f"{line} ({', '.join(marks)})" if marks else line
-
-
-def _fit(lines: Sequence[str], budget: int) -> str:
-    """Столько строк, сколько умещается, и «и ещё N» вместо остальных."""
-    if _length("\n".join(lines)) <= budget:
-        return "\n".join(lines)
-    used, taken = 0, []
-    for line in lines:
-        used += _length(line) + 1
-        if used > budget - _MORE_RESERVE:
-            break
-        taken.append(line)
-    return "\n".join([*taken, texts.and_more(len(lines) - len(taken))])
-
-
-def _length(value: str) -> int:
-    """Длина в единицах Telegram. Разметка тоже посчитана, поэтому оценка с запасом."""
-    return len(value.encode("utf-16-le")) // 2

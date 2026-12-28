@@ -17,11 +17,13 @@ DATETIME_TERMS = ("starts_at", "ends_at", "window_start", "window_end")
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PlayerView:
+    signup_id: int
     user_id: int
     name: str
     guests: int = 0
     unanswered: bool = False
     late: bool = False
+    attended: bool = True
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -123,11 +125,13 @@ async def build_view(session: AsyncSession, game: Game) -> GameView:
     queue: list[PlayerView] = []
     for signup, user in rows:
         player = PlayerView(
+            signup_id=signup.id,
             user_id=user.id,
             name=user.first_name,
             guests=signup.guests,
             unanswered=awaits_answer(game, signup),
             late=_comes_late(game, signup),
+            attended=signup.attended is not False,
         )
         (squad if signup.status is SignupStatus.GOING else queue).append(player)
     return GameView(

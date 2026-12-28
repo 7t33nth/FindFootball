@@ -33,13 +33,16 @@ def press_of(callback: CallbackQuery, data: CardButton, person: Person) -> Press
 
 
 async def show(
-    event: Message | CallbackQuery, text: str, keyboard: InlineKeyboardMarkup | None = None
+    event: Message | CallbackQuery,
+    text: str,
+    keyboard: InlineKeyboardMarkup | None = None,
+    popup: str | None = None,
 ) -> None:
     """После нажатия меняет то же сообщение, на текст отвечает новым."""
     if isinstance(event, Message):
         await event.answer(text, reply_markup=keyboard)
         return
-    await event.answer()
+    await event.answer(popup)
     if isinstance(event.message, Message):
         try:
             await event.message.edit_text(text, reply_markup=keyboard)

@@ -99,6 +99,7 @@ class FakeSession(BaseSession):
             error = failure(method)
             if error is not None:
                 raise error
+        _check_buttons(getattr(method, "reply_markup", None))
         self.calls.append(method)
         match method:
             case GetMe():
@@ -200,6 +201,17 @@ class FakeSession(BaseSession):
 
     def recover(self) -> None:
         self.failures.clear()
+
+
+def _check_buttons(markup: Any) -> None:
+    """Ограничения Telegram, из-за которых он отклонил бы всё сообщение."""
+    if not isinstance(markup, InlineKeyboardMarkup):
+        return
+    buttons = [button for row in markup.inline_keyboard for button in row]
+    assert len(buttons) <= 100, "слишком много кнопок"
+    for button in buttons:
+        assert button.text, "у кнопки нет подписи"
+        assert len((button.callback_data or "").encode()) <= 64, "callback_data длиннее 64 байт"
 
 
 def bad_request(method: TelegramMethod[Any], message: str) -> TelegramBadRequest:

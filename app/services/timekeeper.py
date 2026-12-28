@@ -4,14 +4,22 @@ import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config
-from app.db.models import Game
+from app.db.models import Dialog, Game
 from app.db.session import Sessions
 from app.domain.clock import Clock
-from app.domain.status import ACTIVE_STATUSES, WITHOUT_FIELD_STATUSES, Actor, GameStatus
+from app.domain.schedule import auto_finish_at
+from app.domain.status import (
+    ACTIVE_STATUSES,
+    WITH_FIELD_STATUSES,
+    WITHOUT_FIELD_STATUSES,
+    Actor,
+    GameStatus,
+)
+from app.services.attendance import close_without_absences, finish_game
 from app.services.games import cancel_game
 from app.services.lifecycle import (
     free_seat,
@@ -44,8 +52,14 @@ class Timekeeper:
             (_booking_is_over(now), free_booking),
             (_deadline_has_come(now), ask_author),
             (_author_is_silent(now), cancel_gathering),
+            (_game_has_started(now), finish_if_over),
+            (_attendance_is_over(now), close_without_absences),
         ):
             await self._run(is_due, step, now)
+        async with self._sessions.begin() as session:
+            await session.execute(
+                delete(Dialog).where(Dialog.updated_at <= now - config.DIALOG_TTL)
+            )
 
     async def _run(self, is_due: ColumnElement[bool], step: Step, now: datetime) -> None:
         async with self._sessions() as session:
@@ -88,6 +102,24 @@ def _author_is_silent(now: datetime) -> ColumnElement[bool]:
         & (Game.deadline_asked_at <= now - config.GATHERING_ANSWER_WINDOW)
         & Game.booking_expires_at.is_(None)
     )
+
+
+def _game_has_started(now: datetime) -> ColumnElement[bool]:
+    return Game.status.in_(WITH_FIELD_STATUSES) & (Game.starts_at <= now)
+
+
+def _attendance_is_over(now: datetime) -> ColumnElement[bool]:
+    return (
+        (Game.status == GameStatus.FINISHED)
+        & Game.attendance_closed_at.is_(None)
+        & (Game.finished_at <= now - config.ATTENDANCE_WINDOW)
+    )
+
+
+async def finish_if_over(session: AsyncSession, game: Game, now: datetime) -> None:
+    assert game.starts_at is not None
+    if auto_finish_at(game.starts_at, game.ends_at) <= now:
+        await finish_game(session, game, Actor.BOT, now)
 
 
 async def free_booking(session: AsyncSession, game: Game, now: datetime) -> None:

@@ -1,5 +1,7 @@
 """Панель автора в личке."""
 
+from datetime import datetime
+
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -13,7 +15,7 @@ class ManageButton(CallbackData, prefix="m"):
     game_id: int
 
 
-def manage_keyboard(view: GameView) -> InlineKeyboardMarkup:
+def manage_keyboard(view: GameView, now: datetime) -> InlineKeyboardMarkup:
     def button(text: str, action: str) -> InlineKeyboardButton:
         data = ManageButton(action=action, game_id=view.id)
         return InlineKeyboardButton(text=text, callback_data=data.pack())
@@ -24,6 +26,8 @@ def manage_keyboard(view: GameView) -> InlineKeyboardMarkup:
     ]
     if view.status is GameStatus.GATHERING and view.min_players is None:
         rows.append([button(texts.MANAGE_SEARCH, "search")])
+    if view.starts_at is not None and view.starts_at <= now:
+        rows.append([button(texts.MANAGE_FINISH, "finish")])
     rows.append([button(texts.MANAGE_CANCEL, "cancel")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

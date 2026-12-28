@@ -30,6 +30,11 @@ class Roster:
         self._signups = signups
 
     @property
+    def all(self) -> list[Signup]:
+        """Все записи, включая отказы."""
+        return list(self._signups)
+
+    @property
     def going(self) -> list[Signup]:
         return [signup for signup in self._signups if signup.status is SignupStatus.GOING]
 

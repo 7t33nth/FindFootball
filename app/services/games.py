@@ -63,10 +63,8 @@ class CreatedGame:
 @dataclass(frozen=True, slots=True)
 class UpcomingGame:
     id: int
-    code: str
-    status: GameStatus
     when: datetime
-    is_author: bool
+    place: str | None
 
 
 def terms_of(game: Game) -> Terms:
@@ -162,6 +160,11 @@ class GameService:
                 )
             )
 
+    async def open_by_id(self, game_id: int, person: Person) -> None:
+        """Карточка из списка «мои игры»."""
+        view = await self.visible(game_id, person.id, person.telegram_id)
+        await self.open_in_private(view.code, person)
+
     async def upcoming(self, user_id: int) -> list[UpcomingGame]:
         """Игры, в которых человек записан или которые он собирает, по времени."""
         async with self._sessions() as session:
@@ -179,12 +182,7 @@ class GameService:
                     (Game.author_id == user_id) | Signup.id.is_not(None),
                 )
             )
-            result = [
-                UpcomingGame(
-                    game.id, game.public_code, game.status, _when(game), game.author_id == user_id
-                )
-                for game in games
-            ]
+            result = [UpcomingGame(game.id, _when(game), game.place) for game in games]
         return sorted(result, key=lambda item: item.when)
 
     async def managed(self, game_id: int, user_id: int) -> GameView:

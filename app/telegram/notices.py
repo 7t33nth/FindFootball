@@ -10,6 +10,7 @@ from app import texts
 from app.services.notices import Kind
 from app.services.outbox import Delivery, Mention
 from app.services.views import GameView, load_terms
+from app.telegram.attendance import attendance_keyboard
 from app.telegram.card import CONFIRM, DECLINE, OBJECT, CardButton, wanted, when
 from app.telegram.manage import ManageButton
 
@@ -60,6 +61,8 @@ def _text(delivery: Delivery) -> str:
             return texts.CONFIRM_SQUAD.format(when=when(view))
         case Kind.BOOKING_OBJECTION:
             return "\n".join([texts.BOOKING_OBJECTION, *_objections(view, payload)])
+        case Kind.ATTENDANCE:
+            return texts.ATTENDANCE.format(when=when(view))
         case Kind.DEADLINE:
             return texts.DEADLINE.format(when=when(view))
         case Kind.REMINDER_DAY | Kind.REMINDER_SOON:
@@ -97,6 +100,8 @@ def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
             )
         case Kind.BOOKING_OBJECTION:
             return _row(_action(view, texts.BOOKING_OBJECT, OBJECT))
+        case Kind.ATTENDANCE:
+            return attendance_keyboard(view)
         case Kind.DEADLINE:
             return _row(
                 _manage(view, texts.DEADLINE_OTHER_DAY, "day"),

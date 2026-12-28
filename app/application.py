@@ -12,7 +12,18 @@ from aiogram.types import TelegramObject
 
 from app.db.session import Sessions
 from app.domain.clock import Clock
-from app.handlers import booking, card, common, creation, errors, invites, manage, reminders
+from app.handlers import (
+    attendance,
+    booking,
+    card,
+    common,
+    creation,
+    errors,
+    invites,
+    manage,
+    reminders,
+    stats,
+)
 from app.services.container import Services, build_services
 from app.telegram.background import Background
 from app.telegram.cards import CardUpdater
@@ -20,6 +31,20 @@ from app.telegram.limits import LimitMiddleware, Monotonic, Pause, RateLimiter
 from app.telegram.middlewares import PeopleMiddleware
 from app.telegram.outbox import OutboxWorker
 from app.telegram.storage import DialogStorage
+
+# Порядок важен: последний модуль отвечает на всё, что не узнали остальные
+_MODULES = (
+    errors,
+    card,
+    booking,
+    creation,
+    invites,
+    manage,
+    attendance,
+    stats,
+    reminders,
+    common,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,7 +80,7 @@ def build_application(
         clock=clock,
         bot_name=bot_name,
     )
-    for module in (errors, card, booking, creation, invites, manage, reminders, common):
+    for module in _MODULES:
         dispatcher.include_router(module.create_router())
     people = PeopleMiddleware()
     dispatcher.message.middleware(people)

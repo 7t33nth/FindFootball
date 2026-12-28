@@ -45,6 +45,7 @@ class Kind(StrEnum):
     SHORTAGE_INVITE = "shortage_invite"
     SHORTAGE_NOTICE = "shortage_notice"
     DEADLINE = "deadline"
+    ATTENDANCE = "attendance"
 
 
 # То, что касается места в составе. Ушёл из состава: такие уведомления больше не нужны

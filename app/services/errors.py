@@ -35,6 +35,8 @@ class Reason(StrEnum):
     BOOKING_NOT_NOW = "booking_not_now"
     NOT_BOOKER = "not_booker"
     GAME_STARTED = "game_started"
+    GAME_NOT_STARTED = "game_not_started"
+    ATTENDANCE_CLOSED = "attendance_closed"
 
 
 class Refusal(Exception):

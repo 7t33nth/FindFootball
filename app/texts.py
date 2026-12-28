@@ -9,6 +9,7 @@ from app.domain.schedule import to_local
 from app.domain.status import GameStatus
 from app.services.errors import Reason
 from app.services.signups import Outcome, Reply
+from app.services.stats import StatsLine
 
 WEEKDAYS = ("пн", "вт", "ср", "чт", "пт", "сб", "вс")
 MONTHS = (
@@ -29,10 +30,15 @@ MONTHS = (
 # Общие части
 
 
-def name(value: str) -> str:
-    """Имя для вставки в разметку: без переносов, не длиннее разумного, экранированное."""
+def short_name(value: str) -> str:
+    """Имя без переносов и не длиннее разумного. Для кнопок: там разметки нет."""
     clean = " ".join(value.split()) or "Без имени"
-    return escape(clean if len(clean) <= 40 else clean[:39] + "…", quote=False)
+    return clean if len(clean) <= 40 else clean[:39] + "…"
+
+
+def name(value: str) -> str:
+    """Имя для вставки в разметку."""
+    return escape(short_name(value), quote=False)
 
 
 def text(value: str) -> str:
@@ -65,8 +71,12 @@ START = (
     "⚽ Привет! {name} собирает футбол сразу в нескольких чатах: одна игра, один состав, "
     "записаться можно одним нажатием.\n\n"
     "Добавь меня в свой чат и напиши там /game@{username}. "
-    "Или создай игру прямо здесь: /game."
+    "Или создай игру прямо здесь: /game.\n\n"
+    "Список /globalstats общий для всех чатов с ботом. Не хочешь в нём быть: "
+    "открой его и нажми «Скрыть меня»."
 )
+GAMES_TITLE = "⚽ Твои ближайшие игры. Нажми на игру, чтобы открыть карточку."
+GAMES_EMPTY = "Ближайших игр нет. Собрать новую: /game."
 GAME_IN_GROUP = "Пара вопросов в личке, и карточка игры появится здесь."
 GAME_IN_GROUP_BUTTON = "Создать игру"
 GAME_ANONYMOUS = "Напиши /game от своего имени: от имени чата или канала игру создать нельзя."
@@ -152,6 +162,8 @@ SEARCH_STARTED = "Ищем поле. Спрошу каждого, точно л�
 CANCEL_QUESTION = "Отменить игру {when}? Все записавшиеся получат сообщение."
 CANCEL_YES = "Да, отменить"
 CANCEL_NO = "Нет, играем"
+MANAGE_FINISH = "Закончили"
+FINISHED_BY_AUTHOR = "Игра закрыта. Сейчас спрошу, кто был."
 CANCELLED_BY_AUTHOR = "Игра отменена. Всем сообщу."
 GAME_LINK = "Ссылка на игру. По ней можно записаться, даже если человека нет в ваших чатах:\n{link}"
 
@@ -218,6 +230,11 @@ CARD_BUTTON_GIVE_UP = "Отказаться от брони"
 CARD_BOOKING = "Поле бронирует {name}, ждём до {until}"
 CARD_BUTTON_INVITE = "Позвать из другого чата"
 CARD_EMPTY = "Пока никто не записался"
+
+
+def game_button(when: datetime, place: str | None) -> str:
+    """Подпись кнопки в списке игр."""
+    return moment(when) if place is None else f"{moment(when)}, {place[:30]}"
 
 
 def share_now(value: int) -> str:
@@ -290,6 +307,31 @@ def reply(result: Reply) -> str:
             return "Отлично, ждём тебя!"
 
 
+# Явка
+
+ATTENDANCE = "📋 Кто был на игре {when}? Сними отметку с тех, кто не пришёл, и нажми «Готово»."
+ATTENDANCE_DONE = "Готово"
+ATTENDANCE_SAVED = "Спасибо, записал."
+ATTENDANCE_CAME = "✓ {name}"
+ATTENDANCE_MISSED = "✗ {name}"
+STATS_CHAT = "📊 Явка в этом чате: на скольких играх были"
+STATS_EVERYWHERE = "📊 Явка по всем чатам: на скольких играх были"
+STATS_OWN = "📊 Твоя явка: {score}."
+STATS_EMPTY = "Пока нет ни одной сыгранной игры."
+STATS_VISIBILITY = "Скрыть меня / Показать меня"
+STATS_HIDDEN = "Тебя больше нет в общем списке. Нажми ещё раз, чтобы вернуться."
+STATS_VISIBLE = "Ты снова в общем списке."
+
+
+def stats_line(line: StatsLine) -> str:
+    return f"{name(line.name)}: {score(line)}"
+
+
+def score(line: StatsLine) -> str:
+    """«9 из 10 игр», «1 из 1 игры»."""
+    return f"{line.came} из {count(line.total, 'игры', 'игр', 'игр')}"
+
+
 REFUSALS = {
     Reason.GAME_NOT_FOUND: "Такой игры нет. Проверь ссылку.",
     Reason.GAME_CANCELLED: "Эту игру отменили.",
@@ -330,6 +372,8 @@ REFUSALS = {
     ),
     Reason.NOT_BOOKER: "Поле бронирует другой человек.",
     Reason.GAME_STARTED: "Игра уже началась.",
+    Reason.GAME_NOT_STARTED: "Игра ещё не началась.",
+    Reason.ATTENDANCE_CLOSED: "Явка этой игры уже записана.",
 }
 
 FAILURE = "Что-то сломалось, я уже записал ошибку. Попробуй ещё раз чуть позже."

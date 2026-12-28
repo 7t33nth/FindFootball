@@ -11,7 +11,18 @@ from urllib.parse import parse_qs, urlparse
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.middlewares.manager import RequestMiddlewareManager
-from aiogram.types import CallbackQuery, Chat, ChatShared, Message, Update, User
+from aiogram.types import (
+    CallbackQuery,
+    Chat,
+    ChatMemberBanned,
+    ChatMemberLeft,
+    ChatMemberMember,
+    ChatMemberUpdated,
+    ChatShared,
+    Message,
+    Update,
+    User,
+)
 
 from app.application import Application, build_application
 from app.db.session import Sessions
@@ -195,6 +206,31 @@ class Player:
         payload = parse_qs(urlparse(link).query)["start"][0]
         assert len(payload) <= 64
         await self.writes(f"/start {payload}")
+
+    async def manages_game(self) -> None:
+        """Находит свою единственную игру через /games и открывает управление."""
+        await self.writes("/games")
+        await self.sends_callback(self.dm, self.dm.markup.inline_keyboard[0][0].callback_data)
+        await self.presses(self.dm, "Управлять игрой")
+
+    async def moves_bot(self, group: Group | None, *, present: bool) -> None:
+        """Добавляет бота в группу или убирает его. Без группы: запускает или блокирует в личке."""
+        bot = User(id=42, is_bot=True, first_name="Футбот", username="footbot")
+        inside = ChatMemberMember(user=bot)
+        outside = (
+            ChatMemberLeft(user=bot)
+            if group
+            else ChatMemberBanned(user=bot, until_date=self.world.clock.now())
+        )
+        await self.world.feed(
+            my_chat_member=ChatMemberUpdated(
+                chat=self.private if group is None else group.as_chat(),
+                from_user=self.user,
+                date=self.world.clock.now(),
+                old_chat_member=outside if present else inside,
+                new_chat_member=inside if present else outside,
+            )
+        )
 
     async def shares_chat(self, request_id: int, group: Group) -> None:
         """Выбирает чат системной кнопкой."""
