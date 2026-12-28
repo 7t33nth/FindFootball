@@ -1,0 +1,39 @@
+# Документация и рабочие заметки остаются локально
+*.md
+
+# Секреты и локальные настройки
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# Тесты и проверки
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Данные, резервные копии базы и логи
+/data/
+/backups/
+*.dump
+*.log
+
+# Редакторы и система
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
