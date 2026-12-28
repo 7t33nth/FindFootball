@@ -23,9 +23,11 @@ async def run() -> None:
     application = build_application(
         bot, create_sessions(engine), SystemClock(), bot_name=settings.bot_name
     )
+    application.background.start()
     try:
         await application.dispatcher.start_polling(bot)
     finally:
+        await application.background.stop()
         await engine.dispose()
 
 

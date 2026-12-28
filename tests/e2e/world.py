@@ -10,7 +10,8 @@ from urllib.parse import parse_qs, urlparse
 
 from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
-from aiogram.types import CallbackQuery, Chat, Message, Update, User
+from aiogram.client.session.middlewares.manager import RequestMiddlewareManager
+from aiogram.types import CallbackQuery, Chat, ChatShared, Message, Update, User
 
 from app.application import Application, build_application
 from app.db.session import Sessions
@@ -34,6 +35,7 @@ class World:
         self.sessions = sessions
         self.clock = clock
         self.telegram = FakeSession()
+        self.background = True  # выключить, чтобы проверить, что останется в очереди
         self._updates = count(1)
         self._messages = count(1)
         self._people = count(501)
@@ -46,7 +48,27 @@ class World:
             session=self.telegram,
             default=DefaultBotProperties(parse_mode="HTML"),
         )
-        return build_application(bot, self.sessions, self.clock, bot_name="Тестбот")
+        self.telegram.middleware = RequestMiddlewareManager()
+        return build_application(
+            bot,
+            self.sessions,
+            self.clock,
+            bot_name="Тестбот",
+            monotonic=lambda: 0.0,
+            pause=self._skip,
+        )
+
+    @staticmethod
+    async def _skip(_: float) -> None:
+        """Паузы между сообщениями в сценариях не ждём."""
+
+    async def settle(self) -> None:
+        """Фоновая работа, пока она не закончится: уведомления и карточки."""
+        for _ in range(20):
+            sent = await self.app.outbox.deliver_due()
+            updated = await self.app.cards.update_all()
+            if not sent and not updated:
+                return
 
     def restart(self) -> None:
         """Перезапуск процесса: в памяти ничего не остаётся, база та же."""
@@ -61,6 +83,47 @@ class World:
     async def feed(self, **event: Any) -> None:
         update = Update(update_id=next(self._updates), **event)
         await self.app.dispatcher.feed_update(self.app.bot, update)
+        if self.background:
+            await self.settle()
+
+    async def new_game(
+        self,
+        author: Player,
+        group: Group,
+        *,
+        minimum: int | None = None,
+        maximum: int | None = None,
+        day: str = "2027-01-15",
+        start: str = "19:00",
+        thread_id: int | None = None,
+        **details: str,
+    ) -> Screen:
+        """Автор создаёт игру с полем в обычном диалоге. Возвращает карточку в группе."""
+        in_topic = {"message_thread_id": thread_id, "is_topic_message": True} if thread_id else {}
+        await author.writes("/game", group, **in_topic)
+        await author.opens(self.telegram.last(group.id).url("Создать игру"))
+        await author.presses(author.dm, "Да, есть")
+        await self._answer_main_questions(author, minimum, maximum, day, start)
+        await self._publish(author, details)
+        return self.telegram.last(group.id)
+
+    async def _answer_main_questions(
+        self, author: Player, minimum: int | None, maximum: int | None, day: str, start: str
+    ) -> None:
+        for number in (minimum, maximum):
+            if number is None:
+                await author.presses(author.dm, "Не имеет значения")
+            else:
+                await author.writes(str(number))
+        await author.sends_callback(author.dm, f"a:day:{day}")
+        await author.writes(start)
+
+    async def _publish(self, author: Player, details: dict[str, str]) -> None:
+        for term, value in details.items():
+            await author.presses(author.dm, "Добавить детали")
+            await author.sends_callback(author.dm, f"t:{term}")
+            await author.writes(value)
+        await author.presses(author.dm, "Опубликовать")
 
     def message(self, chat: Chat, user: User | None, **fields: Any) -> Message:
         return Message(
@@ -103,6 +166,13 @@ class Player:
         payload = parse_qs(urlparse(link).query)["start"][0]
         assert len(payload) <= 64
         await self.writes(f"/start {payload}")
+
+    async def shares_chat(self, request_id: int, group: Group) -> None:
+        """Выбирает чат системной кнопкой."""
+        shared = ChatShared(request_id=request_id, chat_id=group.id, title=group.title)
+        await self.world.feed(
+            message=self.world.message(self.private, self.user, chat_shared=shared)
+        )
 
     async def presses(self, screen: Screen, label: str) -> str:
         """Нажимает кнопку под сообщением и возвращает всплывающий текст."""
