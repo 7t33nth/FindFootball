@@ -24,8 +24,13 @@ select = ["E", "F", "W", "I", "UP", "B", "ASYNC", "DTZ", "SIM", "RUF"]
 # Тексты и комментарии на русском, похожие на латиницу буквы здесь не ошибка
 ignore = ["RUF001", "RUF002", "RUF003"]
 
+[tool.ruff.lint.per-file-ignores]
+# Сигнатуру с timeout задаёт базовый класс aiogram
+"tests/e2e/fake_telegram.py" = ["ASYNC109"]
+
 [tool.mypy]
 strict = true
+files = ["app", "migrations/env.py", "scripts", "tests", "tasks.py"]
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
