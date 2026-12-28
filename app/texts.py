@@ -191,7 +191,7 @@ TERM_BUTTONS = {
     "approx_price": "Цена с человека",
     "rules": "Правила",
 }
-DRAFT_DROPPED = "Хорошо, не публикуем. Передумаешь: /game."
+DRAFT_DROPPED = "Хорошо, не публикуем. Если передумаешь, напиши /game."
 CHANGES_DROPPED = "Хорошо, всё остаётся как было."
 PUBLISHED = "⚽ Готово, карточка появится в чате «{chat}». Управлять игрой можно здесь."
 CHANGES_SAVED = "Сохранил. Карточки обновятся сами, а о важном напишу всем."
@@ -345,13 +345,13 @@ def reply(result: Reply) -> str:
     )
     match result.outcome:
         case Outcome.JOINED:
-            return f"Ты в составе! Идёт {going}."
+            return f"Ты в составе! Сейчас {going}."
         case Outcome.ALREADY_IN:
             return "Ты уже в составе."
         case Outcome.QUEUED:
             return (
                 f"Ты в листе ожидания, номер {result.position}. "
-                "Освободится место: сразу запишу и напишу."
+                "Как только освободится место, запишу тебя и напишу."
             )
         case Outcome.ALREADY_QUEUED:
             return f"Ты уже в листе ожидания, номер {result.position}."
@@ -363,7 +363,7 @@ def reply(result: Reply) -> str:
                 return "Убрал. Теперь ты один."
             return f"Убрал. С тобой {count(result.guests, 'гость', 'гостя', 'гостей')}."
         case Outcome.DECLINED:
-            return "Понял, тебя не ждём. Передумаешь: жми «Иду»."
+            return "Понял, тебя не ждём. Если передумаешь, нажми «Иду»."
         case Outcome.ALREADY_DECLINED:
             return "Уже отметил, что тебя не будет."
         case Outcome.CONFIRMED:
@@ -413,13 +413,13 @@ REFUSALS = {
         f"До начала меньше {config.GATHERING_MIN_LEAD.seconds // 3600} часов: "
         "найти поле уже не успеть. Выбери другое время."
     ),
-    Reason.MAX_BELOW_SQUAD: "Записалось уже больше людей. Максимум должен быть не меньше.",
+    Reason.MAX_BELOW_SQUAD: "Записалось уже больше людей. Выбери максимум побольше.",
     Reason.NOTHING_CHANGED: "Ничего не изменилось.",
     Reason.INVITE_EXISTS: "Этот чат уже участвует в игре.",
     Reason.INVITE_PENDING: "Этот чат уже позвали, ждём ответа автора.",
     Reason.INVITE_REJECTED: "Автор уже отказал этому чату.",
     Reason.TOO_MANY_CHATS: f"На игру можно позвать не больше {config.MAX_CHATS_PER_GAME} чатов.",
-    Reason.INVITE_ANSWERED: "Ты уже ответил на это приглашение.",
+    Reason.INVITE_ANSWERED: "Ответ на это приглашение уже есть.",
     Reason.NOT_GATHERING: "Поле уже ищем.",
     Reason.MINIMUM_DECIDES: "Поле начнём искать сами, как только наберётся минимум.",
     Reason.NOBODY_SIGNED_UP: "Пока никто не записался.",
@@ -427,7 +427,7 @@ REFUSALS = {
         "Пока искали поле, людей стало меньше минимума. Бронь не записал, снова собираем состав."
     ),
     Reason.NOT_SEARCHING: "Поле сейчас искать не нужно.",
-    Reason.BOOKING_TAKEN: "Поле уже бронирует другой игрок. Не успеет: кнопка появится снова.",
+    Reason.BOOKING_TAKEN: "Поле уже бронирует другой игрок. Если не успеет, кнопка появится снова.",
     Reason.BOOKING_EXPIRED: "Время брони вышло. Нажми «Бронирую я» на карточке ещё раз.",
     Reason.BOOKING_NOT_NOW: (
         "Сейчас людей меньше минимума, поэтому бронь остаётся. "
@@ -457,9 +457,9 @@ CONFIRM_CHANGE = (
 CONFIRM_LAST_CALL = (
     "⏳ Ждём ответа до {deadline}: идёшь на игру {when}? Не ответишь, место отдадим другим."
 )
-PROMOTED = "🎉 Место освободилось, ты в составе! Игра {when}. Не сможешь: нажми «Не смогу»."
+PROMOTED = "🎉 Место освободилось, ты в составе! Игра {when}. Если не сможешь, нажми «Не смогу»."
 SEAT_LOST = (
-    "Ты не ответил вовремя, и место на игру {when} освободилось. "
+    "Ответа так и не было, поэтому место на игру {when} освободилось. "
     "Если всё-таки идёшь, нажми «Иду» на карточке."
 )
 CANCELLED = "Игра {when} отменена."

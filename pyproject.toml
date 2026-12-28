@@ -53,3 +53,8 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
 ]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+concurrency = ["greenlet", "thread"]

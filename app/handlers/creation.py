@@ -225,13 +225,13 @@ async def _show_ready(
     terms, before = Draft.from_dict(data["draft"]).terms(), _before(data)
     await state.set_state(GameDialog.ready)
     if before is None:
-        text = f"{texts.PREVIEW}\n\n{card_text(preview(terms))}"
+        text = card_text(preview(terms), above=texts.PREVIEW)
     else:
         changes = terms.changed_from(before)
         view = await services.games.managed(data["game_id"], person.id)
         previous = {term: getattr(before, term) for term in changes}
         view = replace(view, previous=previous, **changes)
-        text = f"{texts.PREVIEW_CHANGED}\n\n{card_text(view)}"
+        text = card_text(view, above=texts.PREVIEW_CHANGED)
     await show(event, text, draft_keyboard(published=before is not None))
 
 

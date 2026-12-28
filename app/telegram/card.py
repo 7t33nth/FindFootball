@@ -40,9 +40,14 @@ BOOK = "book"
 OBJECT = "object"
 
 
-def card_text(view: GameView) -> str:
-    """Текст карточки. Длинный состав сокращается, чтобы уместиться в одно сообщение."""
+def card_text(view: GameView, above: str = "") -> str:
+    """Текст карточки. Длинный состав сокращается, чтобы уместиться в одно сообщение.
+
+    `above` ставится перед карточкой и тоже входит в предел.
+    """
     head = "\n".join([_title(view), *_terms(view), "", _people(view)])
+    if above:
+        head = f"{above}\n\n{head}"
     squad = [_player(number, player) for number, player in enumerate(view.squad, start=1)]
     queue = [_player(number, player) for number, player in enumerate(view.queue, start=1)]
     queue_title = f"\n\n{texts.CARD_QUEUE}:\n" if queue else ""
