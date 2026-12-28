@@ -44,3 +44,10 @@ jobs:
       - run: docker compose build bot
       - name: Миграции и настройки внутри контейнера
         run: docker compose run --rm -e BOT_TOKEN bot sh -c "alembic upgrade head && python -c 'import app.main; from app.config import get_settings; get_settings()'"
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --no-dev
+      - name: Копия и восстановление через контейнер базы
+        run: |
+          sudo rm -f "$(command -v pg_dump)" "$(command -v psql)"
+          uv run --no-dev python -m scripts.backup
+          uv run --no-dev python -m scripts.restore backups/*.sql --yes
