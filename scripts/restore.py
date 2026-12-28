@@ -24,7 +24,8 @@ def main() -> int:
         print("Ничего не изменилось.")
         return 1
     try:
-        print(f"Прежнее состояние сохранено: {backup(url)}")
+        # Своё имя, чтобы не затереть копию, из которой восстанавливаем
+        print(f"Прежнее состояние сохранено: {backup(url, prefix='before-restore')}")
         restore(url, arguments.file)
     except DatabaseToolError as error:
         print(error, file=sys.stderr)

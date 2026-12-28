@@ -48,6 +48,9 @@ async def test_backup_restores_into_empty_and_used_database(
     copy = backup(database_url, tmp_path)
     restore(empty_database, copy)
     assert await names(empty_database) == ["Игрок 1", "Игрок 3"]
+    before = copy.read_bytes()
+    assert backup(empty_database, tmp_path, prefix="before-restore") != copy
+    assert copy.read_bytes() == before
 
     # Восстановленная база рабочая: в ней есть и ограничения, и счётчики номеров
     engine = create_engine(empty_database)

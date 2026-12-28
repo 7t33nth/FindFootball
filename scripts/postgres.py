@@ -23,14 +23,14 @@ class DatabaseToolError(Exception):
     """Понятная причина, по которой команда не выполнена."""
 
 
-def backup(url: str, folder: Path = BACKUPS) -> Path:
+def backup(url: str, folder: Path = BACKUPS, prefix: str = "football") -> Path:
     """Сохраняет базу в новый файл. Недописанная копия под обычным именем не появится."""
     data = _run("pg_dump", url, "--no-owner", "--no-privileges")
     # Эту строку пишет pg_dump 17 и новее, а сервер 16 на ней остановил бы восстановление
     data = data.replace(b"SET transaction_timeout = 0;\n", b"", 1)
     _ensure_complete(data)
     folder.mkdir(exist_ok=True)
-    name = f"football-{datetime.now(config.TIMEZONE):%Y-%m-%d-%H%M%S}.sql"
+    name = f"{prefix}-{datetime.now(config.TIMEZONE):%Y-%m-%d-%H%M%S}.sql"
     part = folder / f"{name}.part"
     part.write_bytes(data)
     return part.rename(folder / name)
