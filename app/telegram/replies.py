@@ -11,6 +11,9 @@ from aiogram.types import (
 )
 
 from app import texts
+from app.services.people import Person
+from app.services.signups import Press
+from app.telegram.card import CardButton
 
 CREATE_REQUEST = -1  # остальные запросы чата носят номер игры, на которую его зовут
 
@@ -18,6 +21,15 @@ CREATE_REQUEST = -1  # остальные запросы чата носят н�
 def chat_of(callback: CallbackQuery) -> int:
     """Чат, в котором нажали кнопку."""
     return callback.from_user.id if callback.message is None else callback.message.chat.id
+
+
+def press_of(callback: CallbackQuery, data: CardButton, person: Person) -> Press:
+    return Press(
+        game_id=data.game_id,
+        version=data.version,
+        user_id=person.id,
+        telegram_chat_id=chat_of(callback),
+    )
 
 
 async def show(

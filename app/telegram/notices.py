@@ -10,7 +10,7 @@ from app import texts
 from app.services.notices import Kind
 from app.services.outbox import Delivery, Mention
 from app.services.views import GameView, load_terms
-from app.telegram.card import CONFIRM, DECLINE, CardButton, when
+from app.telegram.card import CONFIRM, DECLINE, OBJECT, CardButton, wanted, when
 from app.telegram.manage import ManageButton
 
 
@@ -50,6 +50,18 @@ def _text(delivery: Delivery) -> str:
             )
         case Kind.PROMOTED:
             return texts.PROMOTED.format(when=when(view))
+        case Kind.FIELD_FOUND:
+            return "\n".join(
+                [texts.FIELD_FOUND.format(when=when(view)), *_where_and_price(delivery)]
+            )
+        case Kind.FIELD_LOST:
+            return texts.FIELD_LOST
+        case Kind.CONFIRM_SQUAD:
+            return texts.CONFIRM_SQUAD.format(when=when(view))
+        case Kind.BOOKING_OBJECTION:
+            return "\n".join([texts.BOOKING_OBJECTION, *_objections(view, payload)])
+        case Kind.DEADLINE:
+            return texts.DEADLINE.format(when=when(view))
         case Kind.REMINDER_DAY | Kind.REMINDER_SOON:
             return "\n".join([texts.REMINDER.format(when=when(view)), *_where_and_price(delivery)])
         case Kind.SHORTAGE_INVITE | Kind.SHORTAGE_NOTICE:
@@ -77,6 +89,18 @@ def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
         case Kind.CONFIRM_CHANGE | Kind.CONFIRM_LAST_CALL:
             return _row(
                 _action(view, texts.CONFIRM_YES, CONFIRM), _action(view, texts.CONFIRM_NO, DECLINE)
+            )
+        case Kind.CONFIRM_SQUAD:
+            return _row(
+                _action(view, texts.CONFIRM_SQUAD_YES, CONFIRM),
+                _action(view, texts.CONFIRM_NO, DECLINE),
+            )
+        case Kind.BOOKING_OBJECTION:
+            return _row(_action(view, texts.BOOKING_OBJECT, OBJECT))
+        case Kind.DEADLINE:
+            return _row(
+                _manage(view, texts.DEADLINE_OTHER_DAY, "day"),
+                _manage(view, texts.MANAGE_CANCEL, "cancel"),
             )
         case Kind.PROMOTED:
             return _row(_action(view, texts.CONFIRM_NO, DECLINE))
@@ -108,15 +132,29 @@ def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
 
 
 def _where_and_price(delivery: Delivery) -> list[str]:
-    """Место и, перед самой игрой, доля с человека: до этого она ещё меняется."""
+    """Место и цена. В напоминании за день цены нет: доля ещё изменится."""
     view = delivery.view
     lines = [] if view.place is None else [f"{texts.CARD_PLACE}: {texts.text(view.place)}"]
-    if delivery.kind is Kind.REMINDER_SOON and view.field_price is not None:
+    if delivery.kind is not Kind.REMINDER_DAY and view.field_price is not None:
         price = f"{texts.CARD_PRICE}: {texts.money(view.field_price)}"
         if view.share is not None:
             price += f", {texts.share_now(view.share)}"
         lines.append(price)
     return lines
+
+
+def _objections(view: GameView, payload: dict[str, Any]) -> list[str]:
+    """Чем бронь отличается от того, на что люди записывались."""
+    lines = []
+    if payload["dearer"] and view.share is not None and view.approx_price is not None:
+        lines.append(
+            texts.BOOKING_DEARER.format(
+                share=texts.money(view.share), approx=texts.money(view.approx_price)
+            )
+        )
+    if payload["other_time"]:
+        lines.append(texts.BOOKING_OTHER_TIME.format(when=when(view), window=wanted(view)))
+    return [*lines, texts.BOOKING_STAY]
 
 
 def _changes(payload: dict[str, Any]) -> list[str]:

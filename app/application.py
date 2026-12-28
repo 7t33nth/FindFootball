@@ -12,7 +12,7 @@ from aiogram.types import TelegramObject
 
 from app.db.session import Sessions
 from app.domain.clock import Clock
-from app.handlers import card, common, creation, errors, invites, manage, reminders
+from app.handlers import booking, card, common, creation, errors, invites, manage, reminders
 from app.services.container import Services, build_services
 from app.telegram.background import Background
 from app.telegram.cards import CardUpdater
@@ -55,7 +55,7 @@ def build_application(
         clock=clock,
         bot_name=bot_name,
     )
-    for module in (errors, card, creation, invites, manage, reminders, common):
+    for module in (errors, card, booking, creation, invites, manage, reminders, common):
         dispatcher.include_router(module.create_router())
     people = PeopleMiddleware()
     dispatcher.message.middleware(people)

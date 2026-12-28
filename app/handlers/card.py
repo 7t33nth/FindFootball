@@ -7,10 +7,9 @@ from aiogram.types import CallbackQuery, Message
 from app import texts
 from app.services.container import Services
 from app.services.people import Person
-from app.services.signups import Press
 from app.telegram import card, links
 from app.telegram.card import CardButton
-from app.telegram.replies import chat_of
+from app.telegram.replies import press_of
 
 SIGNUP_ACTIONS = (
     card.JOIN,
@@ -25,12 +24,6 @@ SIGNUP_ACTIONS = (
 async def signup_button(
     callback: CallbackQuery, callback_data: CardButton, services: Services, person: Person
 ) -> None:
-    press = Press(
-        game_id=callback_data.game_id,
-        version=callback_data.version,
-        user_id=person.id,
-        telegram_chat_id=chat_of(callback),
-    )
     signups = services.signups
     act = {
         card.JOIN: signups.join,
@@ -40,7 +33,7 @@ async def signup_button(
         card.ADD_GUEST: signups.add_guest,
         card.REMOVE_GUEST: signups.remove_guest,
     }[callback_data.action]
-    await callback.answer(texts.reply(await act(press)))
+    await callback.answer(texts.reply(await act(press_of(callback, callback_data, person))))
 
 
 async def game_from_link(

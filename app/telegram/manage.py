@@ -4,6 +4,8 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app import texts
+from app.domain.status import GameStatus
+from app.services.views import GameView
 
 
 class ManageButton(CallbackData, prefix="m"):
@@ -11,18 +13,19 @@ class ManageButton(CallbackData, prefix="m"):
     game_id: int
 
 
-def manage_keyboard(game_id: int) -> InlineKeyboardMarkup:
+def manage_keyboard(view: GameView) -> InlineKeyboardMarkup:
     def button(text: str, action: str) -> InlineKeyboardButton:
-        data = ManageButton(action=action, game_id=game_id)
+        data = ManageButton(action=action, game_id=view.id)
         return InlineKeyboardButton(text=text, callback_data=data.pack())
 
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [button(texts.MANAGE_EDIT, "edit"), button(texts.MANAGE_LINK, "link")],
-            [button(texts.MANAGE_INVITE, "invite")],
-            [button(texts.MANAGE_CANCEL, "cancel")],
-        ]
-    )
+    rows = [
+        [button(texts.MANAGE_EDIT, "edit"), button(texts.MANAGE_LINK, "link")],
+        [button(texts.MANAGE_INVITE, "invite")],
+    ]
+    if view.status is GameStatus.GATHERING and view.min_players is None:
+        rows.append([button(texts.MANAGE_SEARCH, "search")])
+    rows.append([button(texts.MANAGE_CANCEL, "cancel")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def cancel_keyboard(game_id: int) -> InlineKeyboardMarkup:

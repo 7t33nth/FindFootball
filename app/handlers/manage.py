@@ -16,7 +16,7 @@ async def menu(
     callback: CallbackQuery, callback_data: ManageButton, services: Services, person: Person
 ) -> None:
     view = await services.games.managed(callback_data.game_id, person.id)
-    await show(callback, texts.MANAGE_TITLE.format(when=when(view)), manage_keyboard(view.id))
+    await show(callback, texts.MANAGE_TITLE.format(when=when(view)), manage_keyboard(view))
 
 
 async def link(
@@ -28,7 +28,15 @@ async def link(
 ) -> None:
     view = await services.games.managed(callback_data.game_id, person.id)
     url = await links.bot_link(bot, links.GAME + view.code)
-    await show(callback, texts.GAME_LINK.format(link=url), manage_keyboard(view.id))
+    await show(callback, texts.GAME_LINK.format(link=url), manage_keyboard(view))
+
+
+async def search(
+    callback: CallbackQuery, callback_data: ManageButton, services: Services, person: Person
+) -> None:
+    await services.booking.start_search(callback_data.game_id, person.id)
+    view = await services.games.managed(callback_data.game_id, person.id)
+    await show(callback, texts.SEARCH_STARTED, manage_keyboard(view))
 
 
 async def ask_cancel(
@@ -49,6 +57,7 @@ def create_router() -> Router:
     router = Router(name="manage")
     router.callback_query.register(menu, ManageButton.filter(F.action == "menu"))
     router.callback_query.register(link, ManageButton.filter(F.action == "link"))
+    router.callback_query.register(search, ManageButton.filter(F.action == "search"))
     router.callback_query.register(ask_cancel, ManageButton.filter(F.action == "cancel"))
     router.callback_query.register(cancel, ManageButton.filter(F.action == "cancel_yes"))
     return router

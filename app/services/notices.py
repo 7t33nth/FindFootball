@@ -26,6 +26,8 @@ from app.db.models import (
 class Kind(StrEnum):
     # Во все чаты с карточкой
     GATHERED = "gathered"
+    FIELD_FOUND = "field_found"
+    FIELD_LOST = "field_lost"
     # Во все чаты и лично каждому записанному
     CHANGED = "changed"
     CANCELLED = "cancelled"
@@ -34,12 +36,15 @@ class Kind(StrEnum):
     CONFIRM_LAST_CALL = "confirm_last_call"
     SEAT_LOST = "seat_lost"
     PROMOTED = "promoted"
+    CONFIRM_SQUAD = "confirm_squad"
+    BOOKING_OBJECTION = "booking_objection"
     REMINDER_DAY = "reminder_day"
     REMINDER_SOON = "reminder_soon"
     # Автору
     INVITE_REQUEST = "invite_request"
     SHORTAGE_INVITE = "shortage_invite"
     SHORTAGE_NOTICE = "shortage_notice"
+    DEADLINE = "deadline"
 
 
 # То, что касается места в составе. Ушёл из состава: такие уведомления больше не нужны
@@ -48,6 +53,8 @@ SEAT_KINDS = frozenset(
         Kind.CONFIRM_CHANGE,
         Kind.CONFIRM_LAST_CALL,
         Kind.PROMOTED,
+        Kind.CONFIRM_SQUAD,
+        Kind.BOOKING_OBJECTION,
         Kind.REMINDER_DAY,
         Kind.REMINDER_SOON,
     }
@@ -65,13 +72,15 @@ async def notify(
     send_at: datetime | None = None,
     payload: dict[str, Any] | None = None,
     event: object = None,
+    once_per_game: bool = False,
 ) -> None:
     """Ставит уведомление в очередь. Повтор с тем же ключом ничего не добавляет.
 
     `event` отличает события, которые могут случиться с одной версией игры несколько раз.
+    `once_per_game`: после изменения условий такое же уведомление второй раз не нужно.
     """
     recipient = f"u{user_id}" if user_id is not None else f"c{chat_id}"
-    key = f"{game.id}:{recipient}:{kind}:{game.version}"
+    key = f"{game.id}:{recipient}:{kind}:{'any' if once_per_game else game.version}"
     if event is not None:
         key += f":{event}"
     values = {

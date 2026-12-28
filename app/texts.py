@@ -146,7 +146,9 @@ MANAGE_TITLE = "Игра {when}."
 MANAGE_EDIT = "Изменить"
 MANAGE_LINK = "Ссылка на игру"
 MANAGE_INVITE = "Позвать другой чат"
+MANAGE_SEARCH = "Пора искать поле"
 MANAGE_CANCEL = "Отменить игру"
+SEARCH_STARTED = "Ищем поле. Спрошу каждого, точно ли он идёт, а на карточке появится «Бронирую я»."
 CANCEL_QUESTION = "Отменить игру {when}? Все записавшиеся получат сообщение."
 CANCEL_YES = "Да, отменить"
 CANCEL_NO = "Нет, играем"
@@ -169,6 +171,20 @@ INVITE_APPROVE = "Разрешить"
 INVITE_REJECT = "Отклонить"
 INVITE_APPROVED = "Карточка появится в чате «{chat}»."
 INVITE_REJECTED = "Чат «{chat}» не позвали."
+
+# Бронь поля
+
+BOOKING_START = "🏟 Бронь за тобой до {until}. Как забронируешь поле, напиши его название или адрес."
+BOOKING_CONFIRMED = "Точно идут"
+BOOKING_UNANSWERED = "Не ответили"
+BOOKING_WISHES = "Хотели играть: {window}"
+BOOKING_ASK_START = "Во сколько начало? Напиши, например 19:30. Договаривались на {window}."
+BOOKING_READY = "Проверь и сохрани, после этого всем придёт сообщение."
+BOOKING_SAVE = "Сохранить"
+BOOKING_ADD_END = "Указать, до скольки"
+BOOKING_SAVED = "🏟 Поле записал, всем сообщу. Если бронь сорвётся, нажми кнопку ниже."
+BOOKING_GIVEN_UP = "Бронь снята. Поле может взять другой."
+OBJECTED = "Понял, тебя не ждём. На твою статистику это не повлияет."
 
 # Карточка
 
@@ -197,6 +213,9 @@ CARD_BUTTON_QUEUE = "В лист ожидания"
 CARD_BUTTON_DECLINE = "Не смогу"
 CARD_BUTTON_ADD_GUEST = "+1"
 CARD_BUTTON_REMOVE_GUEST = "−1"
+CARD_BUTTON_BOOK = "Бронирую я"
+CARD_BUTTON_GIVE_UP = "Отказаться от брони"
+CARD_BOOKING = "Поле бронирует {name}, ждём до {until}"
 CARD_BUTTON_INVITE = "Позвать из другого чата"
 CARD_EMPTY = "Пока никто не записался"
 
@@ -296,6 +315,21 @@ REFUSALS = {
     Reason.INVITE_REJECTED: "Автор уже отказал этому чату.",
     Reason.TOO_MANY_CHATS: f"На игру можно позвать не больше {config.MAX_CHATS_PER_GAME} чатов.",
     Reason.INVITE_ANSWERED: "Ты уже ответил на это приглашение.",
+    Reason.NOT_GATHERING: "Поле уже ищем.",
+    Reason.MINIMUM_DECIDES: "Поле начнём искать сами, как только наберётся минимум.",
+    Reason.NOBODY_SIGNED_UP: "Пока никто не записался.",
+    Reason.NOT_ENOUGH_PEOPLE: (
+        "Пока искали поле, людей стало меньше минимума. Бронь не записал, снова собираем состав."
+    ),
+    Reason.NOT_SEARCHING: "Поле сейчас искать не нужно.",
+    Reason.BOOKING_TAKEN: "Поле уже бронирует другой игрок. Не успеет: кнопка появится снова.",
+    Reason.BOOKING_EXPIRED: "Время брони вышло. Нажми «Бронирую я» на карточке ещё раз.",
+    Reason.BOOKING_NOT_NOW: (
+        "Сейчас людей меньше минимума, поэтому бронь остаётся. "
+        "Если поля больше нет, автор может отменить игру."
+    ),
+    Reason.NOT_BOOKER: "Поле бронирует другой человек.",
+    Reason.GAME_STARTED: "Игра уже началась.",
 }
 
 FAILURE = "Что-то сломалось, я уже записал ошибку. Попробуй ещё раз чуть позже."
@@ -316,6 +350,20 @@ SEAT_LOST = (
     "Если всё-таки идёшь, нажми «Иду» на карточке."
 )
 CANCELLED = "Игра {when} отменена."
+FIELD_FOUND = "🏟 Поле найдено, играем! {when}."
+FIELD_LOST = "🔎 Бронь сорвалась, снова ищем поле. Состав сохраняется."
+CONFIRM_SQUAD = "⚽ Людей хватает, ищем поле на {when}. Точно идёшь?"
+CONFIRM_SQUAD_YES = "Да"
+BOOKING_OBJECTION = "🏟 Поле нашли, но не совсем так, как хотели."
+BOOKING_DEARER = "Выходит {share} с человека, а думали {approx}."
+BOOKING_OTHER_TIME = "Начало {when}, а хотели {window}."
+BOOKING_STAY = "Если всё в порядке, ничего нажимать не нужно."
+BOOKING_OBJECT = "Не подходит"
+DEADLINE = (
+    "⏳ Поле на {when} так и не нашли. Перенести на другой день или отменить? "
+    "Если не ответишь за час, игра отменится."
+)
+DEADLINE_OTHER_DAY = "Другой день"
 REMINDER = "⏰ Напоминаю: игра {when}. Будешь?"
 SHORTAGE_INVITE = (
     "🔎 На игру {when} пока набралось {people} из {minimum} нужных. Позвать другой чат?"

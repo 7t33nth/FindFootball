@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from app.db.session import Sessions
 from app.domain.clock import Clock
+from app.services.booking import BookingService
 from app.services.cards import CardService
 from app.services.games import GameService
 from app.services.invites import InviteService
@@ -19,6 +20,7 @@ class Services:
     games: GameService
     signups: SignupService
     invites: InviteService
+    booking: BookingService
     cards: CardService
     outbox: OutboxService
     timekeeper: Timekeeper
@@ -30,6 +32,7 @@ def build_services(sessions: Sessions, clock: Clock) -> Services:
         games=GameService(sessions, clock),
         signups=SignupService(sessions, clock),
         invites=InviteService(sessions, clock),
+        booking=BookingService(sessions, clock),
         cards=CardService(sessions),
         outbox=OutboxService(sessions, clock),
         timekeeper=Timekeeper(sessions, clock),

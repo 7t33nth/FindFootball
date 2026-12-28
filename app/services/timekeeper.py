@@ -7,11 +7,21 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import config
 from app.db.models import Game
 from app.db.session import Sessions
 from app.domain.clock import Clock
-from app.domain.status import ACTIVE_STATUSES
-from app.services.lifecycle import free_seat, load_roster, lock_game, log_event, settle
+from app.domain.status import ACTIVE_STATUSES, WITHOUT_FIELD_STATUSES, Actor, GameStatus
+from app.services.games import cancel_game
+from app.services.lifecycle import (
+    free_seat,
+    load_roster,
+    lock_game,
+    log_event,
+    release_booking,
+    settle,
+    touch_cards,
+)
 from app.services.notices import SEAT_KINDS, Kind, notify, withdraw
 from app.services.views import awaits_answer
 
@@ -29,8 +39,13 @@ class Timekeeper:
 
     async def run_due(self) -> None:
         now = self._clock.now()
-        for is_due, step in ((_consent_is_over, release_unanswered),):
-            await self._run(is_due(now), step, now)
+        for is_due, step in (
+            (_consent_is_over(now), release_unanswered),
+            (_booking_is_over(now), free_booking),
+            (_deadline_has_come(now), ask_author),
+            (_author_is_silent(now), cancel_gathering),
+        ):
+            await self._run(is_due, step, now)
 
     async def _run(self, is_due: ColumnElement[bool], step: Step, now: datetime) -> None:
         async with self._sessions() as session:
@@ -51,6 +66,46 @@ class Timekeeper:
 
 def _consent_is_over(now: datetime) -> ColumnElement[bool]:
     return Game.status.in_(ACTIVE_STATUSES) & (Game.confirm_deadline <= now)
+
+
+def _booking_is_over(now: datetime) -> ColumnElement[bool]:
+    return (Game.status == GameStatus.FIELD_SEARCH) & (Game.booking_expires_at <= now)
+
+
+def _deadline_has_come(now: datetime) -> ColumnElement[bool]:
+    """Пока кто-то бронирует поле, его не торопим: полчаса ничего не решают."""
+    return (
+        Game.status.in_(WITHOUT_FIELD_STATUSES)
+        & (Game.deadline_at <= now)
+        & Game.deadline_asked_at.is_(None)
+        & Game.booking_expires_at.is_(None)
+    )
+
+
+def _author_is_silent(now: datetime) -> ColumnElement[bool]:
+    return (
+        Game.status.in_(WITHOUT_FIELD_STATUSES)
+        & (Game.deadline_asked_at <= now - config.GATHERING_ANSWER_WINDOW)
+        & Game.booking_expires_at.is_(None)
+    )
+
+
+async def free_booking(session: AsyncSession, game: Game, now: datetime) -> None:
+    """Полчаса вышли, а поле не введено."""
+    log_event(session, game, "booking_expired", now, game.booker_id)
+    release_booking(game)
+    await session.flush()
+    await touch_cards(session, game)
+
+
+async def ask_author(session: AsyncSession, game: Game, now: datetime) -> None:
+    """Крайний срок «Сбора»: перенести на другой день или отменить."""
+    game.deadline_asked_at = now
+    await notify(session, game, Kind.DEADLINE, now, user_id=game.author_id, event=now.timestamp())
+
+
+async def cancel_gathering(session: AsyncSession, game: Game, now: datetime) -> None:
+    await cancel_game(session, game, Actor.BOT, now)
 
 
 async def release_unanswered(session: AsyncSession, game: Game, now: datetime) -> None:

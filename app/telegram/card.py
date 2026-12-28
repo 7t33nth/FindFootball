@@ -7,6 +7,7 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app import config, texts
+from app.domain.status import GameStatus
 from app.services.views import GameView, PlayerView
 from app.telegram.manage import ManageButton
 
@@ -24,6 +25,12 @@ class CardButton(CallbackData, prefix="g"):
     version: int
 
 
+class GiveUpButton(CallbackData, prefix="b"):
+    """«Отказаться от брони»."""
+
+    game_id: int
+
+
 JOIN = "join"
 QUEUE = "queue"
 DECLINE = "decline"
@@ -31,6 +38,8 @@ CONFIRM = "confirm"
 ADD_GUEST = "plus"
 REMOVE_GUEST = "minus"
 INVITE = "invite"
+BOOK = "book"
+OBJECT = "object"
 
 
 def card_text(view: GameView) -> str:
@@ -62,7 +71,10 @@ def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboar
         if view.is_full
         else button(texts.CARD_BUTTON_JOIN, JOIN)
     )
+    book = view.status is GameStatus.FIELD_SEARCH and view.booking_player is None
+    is_booker = viewer_id is not None and viewer_id == view.booker_id
     rows = [
+        *([[button(texts.CARD_BUTTON_BOOK, BOOK)]] if book else []),
         [enter, button(texts.CARD_BUTTON_DECLINE, DECLINE)],
         [
             button(texts.CARD_BUTTON_ADD_GUEST, ADD_GUEST),
@@ -70,6 +82,11 @@ def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboar
         ],
         [button(texts.CARD_BUTTON_INVITE, INVITE)],
     ]
+    if is_booker:
+        give_up = GiveUpButton(game_id=view.id)
+        rows.append(
+            [InlineKeyboardButton(text=texts.CARD_BUTTON_GIVE_UP, callback_data=give_up.pack())]
+        )
     if viewer_id == view.author_id:
         manage = ManageButton(action="menu", game_id=view.id)
         rows.append([InlineKeyboardButton(text=texts.MANAGE, callback_data=manage.pack())])
@@ -78,8 +95,11 @@ def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboar
 
 def when(view: GameView) -> str:
     """Когда игра: точное начало или промежуток, если поля ещё нет."""
-    if view.starts_at is not None:
-        return texts.moment(view.starts_at)
+    return wanted(view) if view.starts_at is None else texts.moment(view.starts_at)
+
+
+def wanted(view: GameView) -> str:
+    """Промежуток, в который хотели играть, когда собирались без поля."""
     assert view.window_start is not None and view.window_end is not None
     return texts.window(view.window_start, view.window_end)
 
@@ -117,6 +137,10 @@ def _terms(view: GameView) -> list[str]:
     if view.field_price is None:
         lines.append(_change(view, texts.CARD_APPROX_PRICE, "approx_price", texts.approx_price))
     lines.append(_change(view, texts.CARD_RULES, "rules", texts.text))
+    booking = view.booking_player
+    if booking is not None and view.booking_expires_at is not None:
+        until = texts.clock_time(view.booking_expires_at)
+        lines.append(texts.CARD_BOOKING.format(name=texts.name(booking.name), until=until))
     return [line for line in lines if line]
 
 

@@ -8,6 +8,7 @@ from aiogram import Bot
 CREATE = "n_"
 GAME = "g_"
 INVITE = "i_"
+BOOK = "b_"
 
 
 async def bot_link(bot: Bot, payload: str = "") -> str:

@@ -40,7 +40,7 @@ from app.telegram.dialog import (
 )
 from app.telegram.manage import ManageButton, manage_keyboard
 from app.telegram.middlewares import GROUPS
-from app.telegram.replies import CREATE_REQUEST, choose_chat_keyboard, show
+from app.telegram.replies import CREATE_REQUEST, chat_of, choose_chat_keyboard, show
 
 
 class GameDialog(StatesGroup):
@@ -111,19 +111,33 @@ async def edit_game(
     state: FSMContext,
     services: Services,
     person: Person,
+    clock: Clock,
+    bot: Bot,
 ) -> None:
-    """«Изменить» на панели автора: тот же диалог, но с уже опубликованной игрой."""
+    """Тот же диалог, но с уже опубликованной игрой.
+
+    «Изменить» предлагает выбрать условие, «Другой день» сразу спрашивает новый день.
+    """
+    if chat_of(callback) != callback.from_user.id:
+        # Автора упомянули в группе, потому что личка была закрыта. Вопросы задаём только там
+        view = await services.games.managed(callback_data.game_id, person.id)
+        await callback.answer(url=await links.bot_link(bot, links.GAME + view.code))
+        return
     terms = await services.games.terms(callback_data.game_id, person.id)
     draft = Draft.from_terms(terms)
+    only_day = callback_data.action == "day"
     await state.set_state(GameDialog.ready)
     await state.set_data(
         {
             "game_id": callback_data.game_id,
             "before": draft.to_dict(),
             "draft": draft.to_dict(),
-            "queue": [],
+            "queue": ["day"] if only_day else [],
         }
     )
+    if only_day:
+        await _ask(callback, state, clock)
+        return
     await show(callback, texts.CHOOSE_TERM, terms_keyboard(changeable(draft, published=True)))
 
 
@@ -261,14 +275,15 @@ async def _finish(
     data = await state.get_data()
     terms, before = Draft.from_dict(data["draft"]).terms(), _before(data)
     if before is not None:
-        await services.games.change(data["game_id"], person.id, before, terms)
+        view = await services.games.change(data["game_id"], person.id, before, terms)
         await state.clear()
-        await show(callback, texts.CHANGES_SAVED, manage_keyboard(data["game_id"]))
+        await show(callback, texts.CHANGES_SAVED, manage_keyboard(view))
         return
     game = await services.games.create(person.id, data["chat_code"], data["thread_id"], terms)
     await state.clear()
+    view = await services.games.managed(game.id, person.id)
     text = texts.PUBLISHED.format(chat=texts.text(game.chat_title))
-    await show(callback, text, manage_keyboard(game.id))
+    await show(callback, text, manage_keyboard(view))
 
 
 async def term_button(
@@ -304,5 +319,5 @@ def create_router() -> Router:
     router.callback_query.register(answer_button, AnswerButton.filter())
     router.callback_query.register(draft_button, DraftButton.filter())
     router.callback_query.register(term_button, TermButton.filter())
-    router.callback_query.register(edit_game, ManageButton.filter(F.action == "edit"))
+    router.callback_query.register(edit_game, ManageButton.filter(F.action.in_({"edit", "day"})))
     return router

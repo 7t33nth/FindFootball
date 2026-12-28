@@ -165,6 +165,39 @@ def free_seat(signup: Signup, now: datetime, *, blameless: bool = False) -> None
         signup.joined_at = None
 
 
+def release_booking(game: Game) -> None:
+    """Бронь не состоялась: «Бронирую я» снова может нажать любой из состава."""
+    game.booker_id = None
+    game.booking_expires_at = None
+
+
+async def start_field_search(
+    session: AsyncSession,
+    game: Game,
+    roster: Roster,
+    actor: Actor,
+    now: datetime,
+    actor_id: int | None = None,
+) -> None:
+    """Людей достаточно: ищем поле и один раз спрашиваем каждого, точно ли он идёт."""
+    move(session, game, GameStatus.FIELD_SEARCH, actor, now, actor_id)
+    game.confirm_version = game.confirm_version or game.version
+    for signup in roster.going:
+        if signup.user_id == actor_id:
+            signup.confirmed_version = game.version
+        if signup.confirmed_version < game.confirm_version:
+            assert signup.joined_at is not None
+            await notify(
+                session,
+                game,
+                Kind.CONFIRM_SQUAD,
+                now,
+                user_id=signup.user_id,
+                event=signup.joined_at.timestamp(),
+                once_per_game=True,
+            )
+
+
 async def settle(session: AsyncSession, game: Game, roster: Roster, now: datetime) -> None:
     """Приводит игру в порядок после любого изменения состава или условий.
 
@@ -179,11 +212,22 @@ async def settle(session: AsyncSession, game: Game, roster: Roster, now: datetim
             session, game, Kind.PROMOTED, now, user_id=signup.user_id, event=now.timestamp()
         )
     while (status := next_auto_status(game.status, roster.people, game.min_players)) is not None:
+        if status is GameStatus.FIELD_SEARCH:
+            await start_field_search(session, game, roster, Actor.BOT, now)
+            continue
         move(session, game, status, Actor.BOT, now)
         if status is GameStatus.CONFIRMED and not _has_started(game, now):
             await notify_chats(session, game, Kind.GATHERED, now)
+    if game.booking_expires_at is not None and not _is_booker_in(game, roster):
+        release_booking(game)
     await session.flush()
     await touch_cards(session, game)
+
+
+def _is_booker_in(game: Game, roster: Roster) -> bool:
+    """Бронировать может только человек из состава и только пока поле ищут."""
+    is_going = any(signup.user_id == game.booker_id for signup in roster.going)
+    return game.status is GameStatus.FIELD_SEARCH and is_going
 
 
 def _has_started(game: Game, now: datetime) -> bool:

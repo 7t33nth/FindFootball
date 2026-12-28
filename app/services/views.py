@@ -68,8 +68,11 @@ class GameView:
         return share(self.field_price, self.people)
 
     @property
-    def is_being_booked(self) -> bool:
-        return self.booking_expires_at is not None
+    def booking_player(self) -> PlayerView | None:
+        """Кто сейчас бронирует поле."""
+        if self.booking_expires_at is None:
+            return None
+        return next((player for player in self.squad if player.user_id == self.booker_id), None)
 
 
 def dump_terms(values: dict[str, Any]) -> dict[str, Any]:

@@ -117,6 +117,25 @@ class World:
         await self._publish(author, details)
         return self.telegram.last(group.id)
 
+    async def new_gathering(
+        self,
+        author: Player,
+        group: Group,
+        *,
+        minimum: int | None = None,
+        maximum: int | None = None,
+        day: str = "2027-01-15",
+        window: str = "19-22",
+        **details: str,
+    ) -> Screen:
+        """«Сбор»: поля ещё нет, известен только промежуток."""
+        await author.writes("/game", group)
+        await author.opens(self.telegram.last(group.id).url("Создать игру"))
+        await author.presses(author.dm, "Нет, ещё ищем")
+        await self._answer_main_questions(author, minimum, maximum, day, window)
+        await self._publish(author, details)
+        return self.telegram.last(group.id)
+
     async def _answer_main_questions(
         self, author: Player, minimum: int | None, maximum: int | None, day: str, start: str
     ) -> None:

@@ -25,6 +25,16 @@ class Reason(StrEnum):
     INVITE_REJECTED = "invite_rejected"
     TOO_MANY_CHATS = "too_many_chats"
     INVITE_ANSWERED = "invite_answered"
+    NOT_GATHERING = "not_gathering"
+    MINIMUM_DECIDES = "minimum_decides"
+    NOBODY_SIGNED_UP = "nobody_signed_up"
+    NOT_ENOUGH_PEOPLE = "not_enough_people"
+    NOT_SEARCHING = "not_searching"
+    BOOKING_TAKEN = "booking_taken"
+    BOOKING_EXPIRED = "booking_expired"
+    BOOKING_NOT_NOW = "booking_not_now"
+    NOT_BOOKER = "not_booker"
+    GAME_STARTED = "game_started"
 
 
 class Refusal(Exception):

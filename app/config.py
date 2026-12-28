@@ -51,6 +51,7 @@ GLOBAL_STATS_SIZE: Final = 20
 TICK_SECONDS: Final = 30
 CARD_EDIT_INTERVAL: Final = 3.0
 NOTICE_BATCH: Final = 50
+MENTIONS_PER_MESSAGE: Final = 50  # больше имён может не уместиться в одно сообщение
 NOTICE_LOCK: Final = timedelta(minutes=5)
 NOTICE_MAX_ATTEMPTS: Final = 5
 NOTICE_RETRY_DELAY: Final = timedelta(minutes=1)

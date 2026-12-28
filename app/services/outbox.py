@@ -9,6 +9,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from itertools import batched
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, or_, select, true, update
@@ -156,7 +157,8 @@ class OutboxService:
                 payload=await _payload(session, members[0][0]),
                 mentions=tuple(target.mention for _, target in members if target.mention),
             )
-            for members in groups.values()
+            for group in groups.values()
+            for members in batched(group, config.MENTIONS_PER_MESSAGE)
         ]
 
 
@@ -273,6 +275,15 @@ async def _is_relevant(session: AsyncSession, game: Game, row: Notification, now
     match kind:
         case Kind.GATHERED:
             return game.status is GameStatus.CONFIRMED
+        case Kind.FIELD_FOUND | Kind.FIELD_LOST:
+            return row.game_version == game.version
+        case Kind.CONFIRM_SQUAD:
+            return signup is not None and awaits_answer(game, signup)
+        case Kind.BOOKING_OBJECTION:
+            is_going = signup is not None and signup.status is SignupStatus.GOING
+            return is_going and row.game_version == game.version
+        case Kind.DEADLINE:
+            return game.deadline_asked_at is not None and not game.has_field
         case Kind.PROMOTED:
             return signup is not None and signup.status is SignupStatus.GOING
         case Kind.CONFIRM_CHANGE | Kind.CONFIRM_LAST_CALL:

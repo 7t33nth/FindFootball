@@ -29,6 +29,7 @@ from app.services.lifecycle import (
     lock_game,
     log_event,
     move,
+    release_booking,
     settle,
     touch_cards,
 )
@@ -238,13 +239,17 @@ async def cancel_game(
     """Отменяет игру, снимает всё запланированное и сообщает об отмене всем."""
     move(session, game, GameStatus.CANCELLED, actor, now, actor_id)
     game.finished_at = now
-    game.booking_expires_at = None
+    if game.booking_expires_at is not None:
+        release_booking(game)
     game.confirm_deadline = None
     await withdraw(session, game.id)
     roster = await load_roster(session, game)
     await notify_chats(session, game, Kind.CANCELLED, now)
-    people = [s.user_id for s in (*roster.going, *roster.waiting) if s.user_id != actor_id]
-    await notify_people(session, game, Kind.CANCELLED, now, people)
+    people = [signup.user_id for signup in (*roster.going, *roster.waiting)]
+    if actor is Actor.BOT and game.author_id not in people:
+        people.append(game.author_id)
+    others = [user_id for user_id in people if user_id != actor_id]
+    await notify_people(session, game, Kind.CANCELLED, now, others)
     await session.flush()
     await touch_cards(session, game)
 
