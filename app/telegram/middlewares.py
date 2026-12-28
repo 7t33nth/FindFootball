@@ -21,9 +21,11 @@ class PeopleMiddleware(BaseMiddleware):
         user: User | None = data.get("event_from_user")
         chat: Chat | None = data.get("event_chat")
         if user is not None and _is_person(event):
-            data["person"] = await services.people.remember_user(
-                user.id, user.first_name, user.username
-            )
+            person = await services.people.remember_user(user.id, user.first_name, user.username)
+            if chat is not None and chat.type == "private" and not person.can_dm:
+                # Человек пишет боту сам, значит, и бот может ему писать
+                person = await services.people.allow_messages(person)
+            data["person"] = person
         if chat is not None and chat.type in GROUPS:
             data["chat_info"] = await services.people.remember_chat(chat.id, chat.title or "")
         return await handler(event, data)

@@ -7,14 +7,9 @@ from aiogram.filters import CommandStart
 from aiogram.types import Message
 
 from app import texts
-from app.services.container import Services
-from app.services.people import Person
 
 
-async def start(
-    message: Message, bot: Bot, services: Services, person: Person, bot_name: str
-) -> None:
-    await services.people.set_can_dm(person.telegram_id, can_dm=True)
+async def start(message: Message, bot: Bot, bot_name: str) -> None:
     me = await bot.me()
     await message.answer(
         texts.START.format(name=escape(bot_name or me.first_name), username=me.username)
