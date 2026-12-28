@@ -1,0 +1,116 @@
+"""Тексты и кнопки уведомлений."""
+
+from datetime import datetime
+from typing import Any
+
+from aiogram.filters.callback_data import CallbackData
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+from app import texts
+from app.services.notices import Kind
+from app.services.outbox import Delivery, Mention
+from app.services.views import GameView, load_terms
+from app.telegram.card import CONFIRM, DECLINE, CardButton, when
+
+
+class InviteButton(CallbackData, prefix="i"):
+    post_id: int
+    approve: bool
+
+
+def notice(delivery: Delivery) -> tuple[str, InlineKeyboardMarkup | None]:
+    """Текст и кнопки одного сообщения. Упоминания идут первой строкой."""
+    body = _text(delivery)
+    if delivery.mentions:
+        body = ", ".join(_mention(person) for person in delivery.mentions) + "\n" + body
+    return body, _keyboard(delivery)
+
+
+def _text(delivery: Delivery) -> str:
+    view, payload = delivery.view, delivery.payload
+    match delivery.kind:
+        case Kind.GATHERED:
+            people = texts.people_line(view.people, None, view.max_players)
+            return texts.GATHERED.format(when=when(view), people=people)
+        case Kind.CHANGED:
+            return "\n".join([texts.CHANGED, *_changes(payload)])
+        case Kind.CONFIRM_CHANGE:
+            assert view.confirm_deadline is not None
+            asked = texts.CONFIRM_CHANGE.format(deadline=texts.moment(view.confirm_deadline))
+            return "\n".join([asked, *_changes(payload)])
+        case Kind.CONFIRM_LAST_CALL:
+            assert view.confirm_deadline is not None
+            return texts.CONFIRM_LAST_CALL.format(
+                deadline=texts.moment(view.confirm_deadline), when=when(view)
+            )
+        case Kind.PROMOTED:
+            return texts.PROMOTED.format(when=when(view))
+        case Kind.CANCELLED:
+            return texts.CANCELLED.format(when=when(view))
+        case Kind.INVITE_REQUEST:
+            return texts.INVITE_REQUEST.format(
+                inviter=texts.name(payload["inviter"]),
+                when=when(view),
+                chat=texts.text(payload["chat"]),
+            )
+        case Kind.SEAT_LOST:
+            return texts.SEAT_LOST.format(when=when(view))
+
+
+def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
+    view = delivery.view
+    match delivery.kind:
+        case Kind.CONFIRM_CHANGE | Kind.CONFIRM_LAST_CALL:
+            return _row(
+                _action(view, texts.CONFIRM_YES, CONFIRM), _action(view, texts.CONFIRM_NO, DECLINE)
+            )
+        case Kind.PROMOTED:
+            return _row(_action(view, texts.CONFIRM_NO, DECLINE))
+        case Kind.INVITE_REQUEST:
+            post_id = delivery.payload["post_id"]
+            return _row(
+                _button(texts.INVITE_APPROVE, InviteButton(post_id=post_id, approve=True)),
+                _button(texts.INVITE_REJECT, InviteButton(post_id=post_id, approve=False)),
+            )
+        case _:
+            return None
+
+
+def _changes(payload: dict[str, Any]) -> list[str]:
+    """Строки «было → стало»."""
+    old, new = load_terms(payload["old"]), load_terms(payload["new"])
+    return [
+        f"{label}: <s>{_value(term, old[term])}</s> → <b>{_value(term, new[term])}</b>"
+        for term, label in texts.CHANGE_LABELS.items()
+        if term in new
+    ]
+
+
+def _value(term: str, value: Any) -> str:
+    if value is None:
+        return texts.CARD_UNTIL_ANY if term == "ends_at" else texts.NOT_SET
+    if term in ("ends_at", "window_end"):
+        return texts.clock_time(value)
+    if isinstance(value, datetime):
+        return texts.moment(value)
+    if isinstance(value, int):
+        return texts.money(value)
+    return texts.text(value)
+
+
+def _mention(person: Mention) -> str:
+    if person.username:
+        return f"@{person.username}"
+    return f'<a href="tg://user?id={person.telegram_id}">{texts.name(person.name)}</a>'
+
+
+def _action(view: GameView, text: str, action: str) -> InlineKeyboardButton:
+    return _button(text, CardButton(action=action, game_id=view.id, version=view.version))
+
+
+def _button(text: str, data: CallbackData) -> InlineKeyboardButton:
+    return InlineKeyboardButton(text=text, callback_data=data.pack())
+
+
+def _row(*buttons: InlineKeyboardButton) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[list(buttons)])

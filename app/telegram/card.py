@@ -1,0 +1,167 @@
+"""Карточка игры: текст и кнопки. Строится только из снимка игры."""
+
+from collections.abc import Callable, Sequence
+from typing import Any
+
+from aiogram.filters.callback_data import CallbackData
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+from app import config, texts
+from app.services.views import GameView, PlayerView
+from app.telegram.manage import ManageButton
+
+_MORE_RESERVE = 20  # место под «и ещё N»
+
+
+LIMITS = ("min_players", "max_players")
+
+
+class CardButton(CallbackData, prefix="g"):
+    """Кнопка карточки. По версии видно, что игра с тех пор изменилась."""
+
+    action: str
+    game_id: int
+    version: int
+
+
+JOIN = "join"
+QUEUE = "queue"
+DECLINE = "decline"
+CONFIRM = "confirm"
+ADD_GUEST = "plus"
+REMOVE_GUEST = "minus"
+INVITE = "invite"
+
+
+def card_text(view: GameView) -> str:
+    """Текст карточки. Длинный состав сокращается, чтобы уместиться в одно сообщение."""
+    head = "\n".join([_title(view), *_terms(view), "", _people(view)])
+    squad = [_player(number, player) for number, player in enumerate(view.squad, start=1)]
+    queue = [_player(number, player) for number, player in enumerate(view.queue, start=1)]
+    queue_title = f"\n\n{texts.CARD_QUEUE}:\n" if queue else ""
+
+    budget = config.MESSAGE_LIMIT - _length(head) - _length(queue_title) - 1
+    queue_size = min(_length("\n".join(queue)), budget // 3)
+    squad_text = _fit(squad, budget - queue_size)
+    queue_text = _fit(queue, budget - _length(squad_text))
+    body = f"{head}\n{squad_text}" if squad else head
+    return f"{body}{queue_title}{queue_text}"
+
+
+def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboardMarkup | None:
+    """Кнопки карточки. `viewer_id` известен в личке: автору там видно управление."""
+    if not view.is_active:
+        return None
+
+    def button(text: str, action: str) -> InlineKeyboardButton:
+        data = CardButton(action=action, game_id=view.id, version=view.version)
+        return InlineKeyboardButton(text=text, callback_data=data.pack())
+
+    enter = (
+        button(texts.CARD_BUTTON_QUEUE, QUEUE)
+        if view.is_full
+        else button(texts.CARD_BUTTON_JOIN, JOIN)
+    )
+    rows = [
+        [enter, button(texts.CARD_BUTTON_DECLINE, DECLINE)],
+        [
+            button(texts.CARD_BUTTON_ADD_GUEST, ADD_GUEST),
+            button(texts.CARD_BUTTON_REMOVE_GUEST, REMOVE_GUEST),
+        ],
+        [button(texts.CARD_BUTTON_INVITE, INVITE)],
+    ]
+    if viewer_id == view.author_id:
+        manage = ManageButton(action="menu", game_id=view.id)
+        rows.append([InlineKeyboardButton(text=texts.MANAGE, callback_data=manage.pack())])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def when(view: GameView) -> str:
+    """Когда игра: точное начало или промежуток, если поля ещё нет."""
+    if view.starts_at is not None:
+        return texts.moment(view.starts_at)
+    assert view.window_start is not None and view.window_end is not None
+    return texts.window(view.window_start, view.window_end)
+
+
+def _title(view: GameView) -> str:
+    title = f"⚽ <b>{texts.STATUS_TITLES[view.status]}</b>"
+    if view.is_active and view.is_full:
+        title += f"\n<b>{texts.CARD_FULL}</b>"
+    return title
+
+
+def _terms(view: GameView) -> list[str]:
+    old = view.previous
+    lines = []
+    if view.starts_at is not None:
+        lines.append(_change(view, texts.CARD_WHEN, "starts_at", texts.moment))
+        until = _change(view, texts.CARD_UNTIL, "ends_at", texts.clock_time)
+        lines.append(until or f"{texts.CARD_UNTIL}: {texts.CARD_UNTIL_ANY}")
+    elif view.window_start is not None and view.window_end is not None:
+        now = when(view)
+        if "window_start" in old or "window_end" in old:
+            before = texts.window(
+                old.get("window_start") or view.window_start,
+                old.get("window_end") or view.window_end,
+            )
+            now = f"<s>{before}</s> → {now}"
+        lines.append(f"{texts.CARD_WHEN}: {now}")
+    lines.append(_change(view, texts.CARD_PLACE, "place", texts.text))
+    if view.place is None:
+        lines.append(_change(view, texts.CARD_DISTRICT, "district", texts.text))
+    price = _change(view, texts.CARD_PRICE, "field_price", texts.money)
+    if price and view.share is not None:
+        price += f", {texts.share_now(view.share)}"
+    lines.append(price)
+    if view.field_price is None:
+        lines.append(_change(view, texts.CARD_APPROX_PRICE, "approx_price", texts.approx_price))
+    lines.append(_change(view, texts.CARD_RULES, "rules", texts.text))
+    return [line for line in lines if line]
+
+
+def _change(view: GameView, label: str, term: str, show: Callable[[Any], str]) -> str:
+    """Строка условия. После изменения рядом видно и прежнее значение."""
+    value, old = getattr(view, term), view.previous.get(term)
+    parts = []
+    if old is not None:
+        parts.append(f"<s>{show(old)}</s>")
+    if value is not None:
+        parts.append(show(value))
+    return f"{label}: {' → '.join(parts)}" if parts else ""
+
+
+def _people(view: GameView) -> str:
+    line = f"<b>{texts.people_line(view.people, view.min_players, view.max_players)}</b>"
+    limits = {term: value for term, value in view.previous.items() if term in LIMITS}
+    return f"{line} ({texts.previous_limits(limits)})" if limits else line
+
+
+def _player(number: int, player: PlayerView) -> str:
+    line = f"{number}. {texts.name(player.name)}"
+    if player.guests:
+        line += f" +{player.guests}"
+    marks = []
+    if player.late:
+        marks.append(texts.CARD_LATE)
+    if player.unanswered:
+        marks.append(texts.CARD_UNANSWERED)
+    return f"{line} ({', '.join(marks)})" if marks else line
+
+
+def _fit(lines: Sequence[str], budget: int) -> str:
+    """Столько строк, сколько умещается, и «и ещё N» вместо остальных."""
+    if _length("\n".join(lines)) <= budget:
+        return "\n".join(lines)
+    used, taken = 0, []
+    for line in lines:
+        used += _length(line) + 1
+        if used > budget - _MORE_RESERVE:
+            break
+        taken.append(line)
+    return "\n".join([*taken, texts.and_more(len(lines) - len(taken))])
+
+
+def _length(value: str) -> int:
+    """Длина в единицах Telegram. Разметка тоже посчитана, поэтому оценка с запасом."""
+    return len(value.encode("utf-16-le")) // 2

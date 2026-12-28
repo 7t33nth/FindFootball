@@ -1,0 +1,51 @@
+"""Ответы, одинаковые для нажатия кнопки и для сообщения."""
+
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.types import (
+    CallbackQuery,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    KeyboardButtonRequestChat,
+    Message,
+    ReplyKeyboardMarkup,
+)
+
+from app import texts
+
+CREATE_REQUEST = -1  # остальные запросы чата носят номер игры, на которую его зовут
+
+
+def chat_of(callback: CallbackQuery) -> int:
+    """Чат, в котором нажали кнопку."""
+    return callback.from_user.id if callback.message is None else callback.message.chat.id
+
+
+async def show(
+    event: Message | CallbackQuery, text: str, keyboard: InlineKeyboardMarkup | None = None
+) -> None:
+    """После нажатия меняет то же сообщение, на текст отвечает новым."""
+    if isinstance(event, Message):
+        await event.answer(text, reply_markup=keyboard)
+        return
+    await event.answer()
+    if isinstance(event.message, Message):
+        try:
+            await event.message.edit_text(text, reply_markup=keyboard)
+            return
+        except TelegramBadRequest as error:
+            if "not modified" in error.message:
+                return
+    assert event.bot is not None
+    await event.bot.send_message(event.from_user.id, text, reply_markup=keyboard)
+
+
+def choose_chat_keyboard(request_id: int) -> ReplyKeyboardMarkup:
+    """Системная кнопка, которая показывает только группы, где есть и человек, и бот."""
+    request = KeyboardButtonRequestChat(
+        request_id=request_id, chat_is_channel=False, bot_is_member=True, request_title=True
+    )
+    return ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text=texts.CHOOSE_CHAT_BUTTON, request_chat=request)]],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )
