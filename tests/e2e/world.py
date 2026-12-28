@@ -27,6 +27,7 @@ from aiogram.types import (
 
 from app.application import Application, build_application
 from app.db.session import Sessions
+from app.telegram.limits import Monotonic, Pause
 from tests.conftest import FakeClock
 from tests.e2e.fake_telegram import FakeSession, Screen
 
@@ -50,6 +51,8 @@ class World:
         self.background = True  # выключить, чтобы проверить, что останется в очереди
         self.owner_id: int | None = None
         self.alive: Callable[[], None] = lambda: None
+        self.monotonic: Monotonic = lambda: 0.0
+        self.pause: Pause = self._skip
         self._updates = count(1)
         self._messages = count(1)
         self._people = count(501)
@@ -70,8 +73,8 @@ class World:
             bot_name="Тестбот",
             owner_id=self.owner_id,
             alive=self.alive,
-            monotonic=lambda: 0.0,
-            pause=self._skip,
+            monotonic=self.monotonic,
+            pause=self.pause,
         )
 
     @staticmethod
@@ -247,6 +250,10 @@ class Player:
     async def presses(self, screen: Screen, label: str) -> str:
         """Нажимает кнопку под сообщением и возвращает всплывающий текст."""
         return await self.sends_callback(screen, screen.callback(label))
+
+    async def presses_card(self, chat_id: int, data: str) -> None:
+        """Нажимает кнопку сообщения, которое в чате уже есть."""
+        await self.sends_callback(Screen(chat_id, 1, ""), data)
 
     async def sends_callback(self, screen: Screen, data: str) -> str:
         """Отправляет произвольные данные кнопки, в том числе поддельные."""

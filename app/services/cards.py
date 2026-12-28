@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.db.models import Chat, Game, GamePost, InviteStatus, User
 from app.db.session import Sessions
@@ -76,15 +76,12 @@ class CardService:
 
         Если игра успела измениться, номер правки уже другой и карточка остаётся в очереди.
         """
+        statement = (
+            update(GamePost)
+            .where(GamePost.id == card.post_id)
+            .values(needs_update=GamePost.revision != card.revision)
+        )
+        if card.message_id is None:
+            statement = statement.values(message_id=func.coalesce(GamePost.message_id, message_id))
         async with self._sessions.begin() as session:
-            if card.message_id is None:
-                await session.execute(
-                    update(GamePost)
-                    .where(GamePost.id == card.post_id, GamePost.message_id.is_(None))
-                    .values(message_id=message_id)
-                )
-            await session.execute(
-                update(GamePost)
-                .where(GamePost.id == card.post_id, GamePost.revision == card.revision)
-                .values(needs_update=False)
-            )
+            await session.execute(statement)

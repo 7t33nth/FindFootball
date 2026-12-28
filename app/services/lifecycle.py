@@ -58,10 +58,11 @@ class Roster:
 
 
 async def lock_game(session: AsyncSession, game_id: int) -> Game:
+    """Пускает к игре по одному. `key_share` не мешает другим таблицам ссылаться на неё."""
     game = await session.scalar(
         select(Game)
         .where(Game.id == game_id)
-        .with_for_update()
+        .with_for_update(key_share=True)
         .execution_options(populate_existing=True)
     )
     if game is None:
