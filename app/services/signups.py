@@ -16,6 +16,7 @@ from app.services.lifecycle import (
     Roster,
     ensure_access,
     ensure_active,
+    free_seat,
     load_roster,
     lock_game,
     log_event,
@@ -156,8 +157,6 @@ class SignupService:
             if opened.own is not None and opened.own.status is SignupStatus.DECLINED:
                 return opened.reply(Outcome.ALREADY_DECLINED)
             own = _own_signup(opened, press.user_id)
-            if own.status is SignupStatus.WAITING:
-                own.joined_at = None
             await _leave(opened, own)
             log_event(opened.session, opened.game, "declined", opened.now, press.user_id)
             return opened.reply(Outcome.DECLINED)
@@ -218,7 +217,7 @@ def _own_signup(opened: _Opened, user_id: int) -> Signup:
 
 async def _seat(opened: _Opened, user_id: int, guests: int = 0) -> Signup:
     own = _own_signup(opened, user_id)
-    take_seat(opened.game, own, opened.now)
+    await take_seat(opened.session, opened.game, own, opened.now)
     own.guests = guests
     log_event(opened.session, opened.game, "joined", opened.now, user_id)
     await opened.session.flush()
@@ -227,14 +226,7 @@ async def _seat(opened: _Opened, user_id: int, guests: int = 0) -> Signup:
 
 
 async def _leave(opened: _Opened, own: Signup) -> None:
-    release_seat(own, opened.now)
+    free_seat(own, opened.now)
     await withdraw(opened.session, opened.game.id, kinds=SEAT_KINDS, user_id=own.user_id)
     await opened.session.flush()
     await settle(opened.session, opened.game, opened.roster, opened.now)
-
-
-def release_seat(signup: Signup, now: datetime) -> None:
-    signup.status = SignupStatus.DECLINED
-    signup.queue_position = None
-    signup.guests = 0
-    signup.declined_at = now

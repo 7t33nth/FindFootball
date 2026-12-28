@@ -62,6 +62,16 @@ class World:
     async def _skip(_: float) -> None:
         """Паузы между сообщениями в сценариях не ждём."""
 
+    async def tick(self) -> None:
+        """Срабатывание расписания: сроки, потом уведомления и карточки."""
+        await self.app.services.timekeeper.run_due()
+        await self.settle()
+
+    async def wait(self, **delta: float) -> None:
+        """Проходит время, и бот делает всё, что за это время наступило."""
+        self.clock.advance(**delta)
+        await self.tick()
+
     async def settle(self) -> None:
         """Фоновая работа, пока она не закончится: уведомления и карточки."""
         for _ in range(20):

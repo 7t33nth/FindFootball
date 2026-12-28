@@ -20,6 +20,7 @@ from app.domain.status import (
 )
 from app.services.errors import Reason, Refusal
 from app.services.notices import Kind, notify, notify_chats
+from app.services.planning import plan_reminders
 
 
 class Roster:
@@ -143,13 +144,25 @@ async def touch_cards(session: AsyncSession, game: Game) -> None:
     )
 
 
-def take_seat(game: Game, signup: Signup, now: datetime) -> None:
+async def take_seat(session: AsyncSession, game: Game, signup: Signup, now: datetime) -> None:
+    """Место в составе и напоминания к нему."""
     signup.status = SignupStatus.GOING
     signup.queue_position = None
     signup.joined_at = now
     signup.declined_at = None
     # В «Сборе» запись ни к чему не обязывает: согласие спросят, когда наберётся минимум
     signup.confirmed_version = 0 if game.status is GameStatus.GATHERING else game.version
+    await plan_reminders(session, game, [signup.user_id], now)
+
+
+def free_seat(signup: Signup, now: datetime, *, blameless: bool = False) -> None:
+    """Освобождает место. `blameless`: уход, который никогда не портит явку."""
+    signup.status = SignupStatus.DECLINED
+    signup.queue_position = None
+    signup.guests = 0
+    signup.declined_at = now
+    if blameless:
+        signup.joined_at = None
 
 
 async def settle(session: AsyncSession, game: Game, roster: Roster, now: datetime) -> None:
@@ -160,7 +173,7 @@ async def settle(session: AsyncSession, game: Game, roster: Roster, now: datetim
     for signup in roster.waiting:
         if not roster.has_seats(game):
             break
-        take_seat(game, signup, now)
+        await take_seat(session, game, signup, now)
         log_event(session, game, "promoted", now, signup.user_id)
         await notify(
             session, game, Kind.PROMOTED, now, user_id=signup.user_id, event=now.timestamp()

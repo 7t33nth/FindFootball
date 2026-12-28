@@ -34,6 +34,7 @@ from app.services.lifecycle import (
 )
 from app.services.notices import Kind, notify_chats, notify_people, withdraw
 from app.services.people import Person, new_code
+from app.services.planning import plan_all
 from app.services.views import GameView, build_view, dump_terms
 
 # Об этих изменениях бот пишет сообщением, остальные видны на карточке
@@ -110,6 +111,7 @@ class GameService:
                     needs_update=True,
                 )
             )
+            await plan_all(session, game, [], now)
             log_event(session, game, "created", now, author_id)
             return CreatedGame(game.id, game.public_code, chat.title)
 
@@ -276,6 +278,7 @@ async def _apply_change(
     if "window_start" in changes and game.window_start is not None and not game.has_field:
         game.deadline_at = schedule.gathering_deadline(game.window_start, now)
         game.deadline_asked_at = None
+    await plan_all(session, game, [signup.user_id for signup in roster.going], now)
 
     announced = ANNOUNCED_TERMS.intersection(changes)
     if not announced:

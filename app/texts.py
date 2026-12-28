@@ -316,6 +316,18 @@ SEAT_LOST = (
     "Если всё-таки идёшь, нажми «Иду» на карточке."
 )
 CANCELLED = "Игра {when} отменена."
+REMINDER = "⏰ Напоминаю: игра {when}. Будешь?"
+SHORTAGE_INVITE = (
+    "🔎 На игру {when} пока набралось {people} из {minimum} нужных. Позвать другой чат?"
+)
+SHORTAGE_NOTICE = (
+    "🔎 Скоро игра {when}, а набралось {people} из {minimum} нужных. "
+    "Она всё равно состоится, если ты её не отменишь."
+)
+SHORTAGE_INVITE_BUTTON = "Позвать ещё"
+REMINDERS_MUTE = "Не напоминать"
+REMINDERS_OFF = "Напоминания выключены. Включить снова: /reminders."
+REMINDERS_ON = "Напоминания включены: за день и за два часа до игры."
 CONFIRM_YES = "Буду"
 CONFIRM_NO = "Не смогу"
 NOT_SET = "не указано"

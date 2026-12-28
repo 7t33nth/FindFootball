@@ -98,6 +98,12 @@ class PeopleService:
             )
         return replace(person, can_dm=True)
 
+    async def set_reminders(self, person: Person, *, enabled: bool) -> None:
+        async with self._sessions.begin() as session:
+            await session.execute(
+                update(User).where(User.id == person.id).values(reminders_enabled=enabled)
+            )
+
     async def lost_chat(self, telegram_chat_id: int) -> None:
         """Писать в этот чат больше нельзя: бота убрали или заблокировали."""
         async with self._sessions.begin() as session:

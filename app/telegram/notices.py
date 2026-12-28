@@ -11,11 +11,16 @@ from app.services.notices import Kind
 from app.services.outbox import Delivery, Mention
 from app.services.views import GameView, load_terms
 from app.telegram.card import CONFIRM, DECLINE, CardButton, when
+from app.telegram.manage import ManageButton
 
 
 class InviteButton(CallbackData, prefix="i"):
     post_id: int
     approve: bool
+
+
+class MuteButton(CallbackData, prefix="mute"):
+    """«Не напоминать»: действует на того, кто нажал."""
 
 
 def notice(delivery: Delivery) -> tuple[str, InlineKeyboardMarkup | None]:
@@ -45,6 +50,15 @@ def _text(delivery: Delivery) -> str:
             )
         case Kind.PROMOTED:
             return texts.PROMOTED.format(when=when(view))
+        case Kind.REMINDER_DAY | Kind.REMINDER_SOON:
+            return "\n".join([texts.REMINDER.format(when=when(view)), *_where_and_price(delivery)])
+        case Kind.SHORTAGE_INVITE | Kind.SHORTAGE_NOTICE:
+            template = (
+                texts.SHORTAGE_INVITE
+                if delivery.kind is Kind.SHORTAGE_INVITE
+                else texts.SHORTAGE_NOTICE
+            )
+            return template.format(when=when(view), people=view.people, minimum=view.min_players)
         case Kind.CANCELLED:
             return texts.CANCELLED.format(when=when(view))
         case Kind.INVITE_REQUEST:
@@ -66,6 +80,23 @@ def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
             )
         case Kind.PROMOTED:
             return _row(_action(view, texts.CONFIRM_NO, DECLINE))
+        case Kind.REMINDER_DAY | Kind.REMINDER_SOON:
+            return InlineKeyboardMarkup(
+                inline_keyboard=[
+                    [
+                        _action(view, texts.CONFIRM_YES, CONFIRM),
+                        _action(view, texts.CONFIRM_NO, DECLINE),
+                    ],
+                    [_button(texts.REMINDERS_MUTE, MuteButton())],
+                ]
+            )
+        case Kind.SHORTAGE_INVITE:
+            return _row(_manage(view, texts.SHORTAGE_INVITE_BUTTON, "invite"))
+        case Kind.SHORTAGE_NOTICE:
+            return _row(
+                _manage(view, texts.SHORTAGE_INVITE_BUTTON, "invite"),
+                _manage(view, texts.MANAGE_CANCEL, "cancel"),
+            )
         case Kind.INVITE_REQUEST:
             post_id = delivery.payload["post_id"]
             return _row(
@@ -74,6 +105,18 @@ def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
             )
         case _:
             return None
+
+
+def _where_and_price(delivery: Delivery) -> list[str]:
+    """Место и, перед самой игрой, доля с человека: до этого она ещё меняется."""
+    view = delivery.view
+    lines = [] if view.place is None else [f"{texts.CARD_PLACE}: {texts.text(view.place)}"]
+    if delivery.kind is Kind.REMINDER_SOON and view.field_price is not None:
+        price = f"{texts.CARD_PRICE}: {texts.money(view.field_price)}"
+        if view.share is not None:
+            price += f", {texts.share_now(view.share)}"
+        lines.append(price)
+    return lines
 
 
 def _changes(payload: dict[str, Any]) -> list[str]:
@@ -106,6 +149,10 @@ def _mention(person: Mention) -> str:
 
 def _action(view: GameView, text: str, action: str) -> InlineKeyboardButton:
     return _button(text, CardButton(action=action, game_id=view.id, version=view.version))
+
+
+def _manage(view: GameView, text: str, action: str) -> InlineKeyboardButton:
+    return _button(text, ManageButton(action=action, game_id=view.id))
 
 
 def _button(text: str, data: CallbackData) -> InlineKeyboardButton:

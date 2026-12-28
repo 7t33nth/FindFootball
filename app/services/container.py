@@ -10,6 +10,7 @@ from app.services.invites import InviteService
 from app.services.outbox import OutboxService
 from app.services.people import PeopleService
 from app.services.signups import SignupService
+from app.services.timekeeper import Timekeeper
 
 
 @dataclass(frozen=True, slots=True)
@@ -20,6 +21,7 @@ class Services:
     invites: InviteService
     cards: CardService
     outbox: OutboxService
+    timekeeper: Timekeeper
 
 
 def build_services(sessions: Sessions, clock: Clock) -> Services:
@@ -30,4 +32,5 @@ def build_services(sessions: Sessions, clock: Clock) -> Services:
         invites=InviteService(sessions, clock),
         cards=CardService(sessions),
         outbox=OutboxService(sessions, clock),
+        timekeeper=Timekeeper(sessions, clock),
     )

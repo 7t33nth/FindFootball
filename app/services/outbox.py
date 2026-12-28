@@ -8,7 +8,7 @@ Telegram не позволяет проверить, дошло ли сообщ�
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, or_, select, true, update
@@ -282,11 +282,29 @@ async def _is_relevant(session: AsyncSession, game: Game, row: Notification, now
                 and game.confirm_deadline is not None
                 and now < game.confirm_deadline
             )
+        case Kind.REMINDER_DAY | Kind.REMINDER_SOON:
+            user = await session.get_one(User, row.user_id)
+            is_going = signup is not None and signup.status is SignupStatus.GOING
+            return is_going and user.reminders_enabled and _is_ahead(game, kind, now)
+        case Kind.SHORTAGE_INVITE | Kind.SHORTAGE_NOTICE:
+            is_short = game.status in (GameStatus.RECRUITING, GameStatus.GATHERING)
+            return is_short and game.min_players is not None and _is_ahead(game, kind, now)
         case Kind.INVITE_REQUEST:
             post = await session.get(GamePost, row.payload["post_id"])
             return post is not None and post.invite_status is InviteStatus.PENDING
         case _:
             return True
+
+
+def _is_ahead(game: Game, kind: Kind, now: datetime) -> bool:
+    """Не опоздало ли сообщение: игра впереди и время следующего такого же ещё не пришло."""
+    start = game.starts_at or game.window_start
+    assert start is not None
+    next_lead = {
+        Kind.REMINDER_DAY: config.REMINDER_SOON,
+        Kind.SHORTAGE_INVITE: config.SHORTAGE_NOTICE,
+    }.get(kind, timedelta(0))
+    return now < start - next_lead
 
 
 async def _payload(session: AsyncSession, row: Notification) -> dict[str, Any]:

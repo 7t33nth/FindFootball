@@ -34,12 +34,24 @@ class Kind(StrEnum):
     CONFIRM_LAST_CALL = "confirm_last_call"
     SEAT_LOST = "seat_lost"
     PROMOTED = "promoted"
+    REMINDER_DAY = "reminder_day"
+    REMINDER_SOON = "reminder_soon"
     # Автору
     INVITE_REQUEST = "invite_request"
+    SHORTAGE_INVITE = "shortage_invite"
+    SHORTAGE_NOTICE = "shortage_notice"
 
 
 # То, что касается места в составе. Ушёл из состава: такие уведомления больше не нужны
-SEAT_KINDS = frozenset({Kind.CONFIRM_CHANGE, Kind.CONFIRM_LAST_CALL, Kind.PROMOTED})
+SEAT_KINDS = frozenset(
+    {
+        Kind.CONFIRM_CHANGE,
+        Kind.CONFIRM_LAST_CALL,
+        Kind.PROMOTED,
+        Kind.REMINDER_DAY,
+        Kind.REMINDER_SOON,
+    }
+)
 
 
 async def notify(

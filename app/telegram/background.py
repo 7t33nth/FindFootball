@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from app import config
+from app.services.timekeeper import Timekeeper
 from app.telegram.cards import CardUpdater
 from app.telegram.outbox import OutboxWorker
 
@@ -19,7 +20,8 @@ class Background:
     После каждого действия людей `wake` запускает отправку сразу, не дожидаясь расписания.
     """
 
-    def __init__(self, cards: CardUpdater, outbox: OutboxWorker) -> None:
+    def __init__(self, timekeeper: Timekeeper, cards: CardUpdater, outbox: OutboxWorker) -> None:
+        self._timekeeper = timekeeper
         self._cards = cards
         self._outbox = outbox
         self._cards_wanted = asyncio.Event()
@@ -54,8 +56,11 @@ class Background:
         self._outbox_wanted.set()
 
     async def tick(self) -> None:
-        """Раз в 30 секунд."""
-        self.wake()
+        """Раз в 30 секунд: сначала сроки, потом всё, что из них следует."""
+        try:
+            await self._timekeeper.run_due()
+        finally:
+            self.wake()
 
     async def _update_cards(self) -> None:
         await self._cards.start_updates(self._cards_wanted)

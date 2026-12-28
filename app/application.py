@@ -12,7 +12,7 @@ from aiogram.types import TelegramObject
 
 from app.db.session import Sessions
 from app.domain.clock import Clock
-from app.handlers import card, common, creation, errors, invites, manage
+from app.handlers import card, common, creation, errors, invites, manage, reminders
 from app.services.container import Services, build_services
 from app.telegram.background import Background
 from app.telegram.cards import CardUpdater
@@ -45,7 +45,7 @@ def build_application(
     bot.session.middleware(LimitMiddleware(RateLimiter(), monotonic, pause))
     updater = CardUpdater(bot, services.cards, services.people, monotonic, pause)
     outbox = OutboxWorker(bot, services.outbox, services.people)
-    background = Background(updater, outbox)
+    background = Background(services.timekeeper, updater, outbox)
 
     dispatcher = Dispatcher(
         storage=DialogStorage(sessions, clock),
@@ -55,7 +55,7 @@ def build_application(
         clock=clock,
         bot_name=bot_name,
     )
-    for module in (errors, card, creation, invites, manage, common):
+    for module in (errors, card, creation, invites, manage, reminders, common):
         dispatcher.include_router(module.create_router())
     people = PeopleMiddleware()
     dispatcher.message.middleware(people)
