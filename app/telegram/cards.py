@@ -12,6 +12,7 @@ import time
 
 from aiogram import Bot
 from aiogram.exceptions import (
+    TelegramAPIError,
     TelegramBadRequest,
     TelegramForbiddenError,
     TelegramMigrateToChat,
@@ -21,6 +22,7 @@ from aiogram.exceptions import (
 from app import config
 from app.services.cards import Card, CardService
 from app.services.people import PeopleService
+from app.telegram.alerts import Alerts
 from app.telegram.card import card_keyboard, card_text
 from app.telegram.limits import Monotonic, Pause
 
@@ -33,12 +35,14 @@ class CardUpdater:
         bot: Bot,
         cards: CardService,
         people: PeopleService,
+        alerts: Alerts,
         monotonic: Monotonic = time.monotonic,
         pause: Pause = asyncio.sleep,
     ) -> None:
         self._bot = bot
         self._cards = cards
         self._people = people
+        self._alerts = alerts
         self._monotonic = monotonic
         self._pause = pause
         self._not_before: dict[int, float] = {}
@@ -67,10 +71,8 @@ class CardUpdater:
         await asyncio.gather(*(self._update(post_id) for post_id in outdated))
         return len(outdated)
 
-    async def stop(self) -> None:
-        """Дожидается правок, которые уже в пути."""
-        for task in list(self._tasks.values()):
-            task.cancel()
+    async def finish(self) -> None:
+        """Дожидается правок, которые уже начаты."""
         await asyncio.gather(*self._tasks.values(), return_exceptions=True)
 
     async def _update(self, post_id: int) -> None:
@@ -86,9 +88,12 @@ class CardUpdater:
             next_try = float(error.retry_after)
         except TelegramMigrateToChat as error:
             await self._people.migrate_chat(_chat_id(error), error.migrate_to_chat_id)
-        except Exception as error:
+        except TelegramAPIError as error:
             next_try = config.TICK_SECONDS
             logger.warning("Карточка %s не обновлена: %s", post_id, type(error).__name__)
+        except Exception as error:
+            next_try = config.TICK_SECONDS
+            await self._alerts.report(error)
         self._not_before[post_id] = self._monotonic() + next_try
 
     async def _show(self, card: Card) -> None:

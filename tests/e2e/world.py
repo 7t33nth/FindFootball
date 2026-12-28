@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import count
@@ -47,6 +48,8 @@ class World:
         self.clock = clock
         self.telegram = FakeSession()
         self.background = True  # выключить, чтобы проверить, что останется в очереди
+        self.owner_id: int | None = None
+        self.alive: Callable[[], None] = lambda: None
         self._updates = count(1)
         self._messages = count(1)
         self._people = count(501)
@@ -65,6 +68,8 @@ class World:
             self.sessions,
             self.clock,
             bot_name="Тестбот",
+            owner_id=self.owner_id,
+            alive=self.alive,
             monotonic=lambda: 0.0,
             pause=self._skip,
         )

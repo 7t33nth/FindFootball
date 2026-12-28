@@ -32,3 +32,15 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run python -m tasks check
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BOT_TOKEN: "1:test"
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose build bot
+      - name: Миграции и настройки внутри контейнера
+        run: docker compose run --rm -e BOT_TOKEN bot sh -c "alembic upgrade head && python -c 'import app.main; from app.config import get_settings; get_settings()'"

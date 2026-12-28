@@ -25,6 +25,7 @@ from app.handlers import (
     stats,
 )
 from app.services.container import Services, build_services
+from app.telegram.alerts import Alerts
 from app.telegram.background import Background
 from app.telegram.cards import CardUpdater
 from app.telegram.limits import LimitMiddleware, Monotonic, Pause, RateLimiter
@@ -63,14 +64,17 @@ def build_application(
     clock: Clock,
     *,
     bot_name: str = "",
+    owner_id: int | None = None,
+    alive: Callable[[], None] = lambda: None,
     monotonic: Monotonic = time.monotonic,
     pause: Pause = asyncio.sleep,
 ) -> Application:
     services = build_services(sessions, clock)
     bot.session.middleware(LimitMiddleware(RateLimiter(), monotonic, pause))
-    updater = CardUpdater(bot, services.cards, services.people, monotonic, pause)
-    outbox = OutboxWorker(bot, services.outbox, services.people)
-    background = Background(services.timekeeper, updater, outbox)
+    alerts = Alerts(bot, owner_id, monotonic)
+    updater = CardUpdater(bot, services.cards, services.people, alerts, monotonic, pause)
+    outbox = OutboxWorker(bot, services.outbox, services.people, alerts)
+    background = Background(services.timekeeper, updater, outbox, alerts, alive)
 
     dispatcher = Dispatcher(
         storage=DialogStorage(sessions, clock),
@@ -79,6 +83,7 @@ def build_application(
         services=services,
         clock=clock,
         bot_name=bot_name,
+        alerts=alerts,
     )
     for module in _MODULES:
         dispatcher.include_router(module.create_router())

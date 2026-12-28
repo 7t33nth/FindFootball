@@ -1,7 +1,9 @@
 """Настройки окружения и все числа, которые определяют поведение бота."""
 
+import tempfile
 from datetime import time, timedelta
 from functools import lru_cache
+from pathlib import Path
 from typing import Final
 from zoneinfo import ZoneInfo
 
@@ -51,6 +53,11 @@ GAMES_SHOWN: Final = 20
 
 # Фоновые задачи
 TICK_SECONDS: Final = 30
+SHUTDOWN_SECONDS: Final = 15  # столько ждём начатое при остановке: сначала нажатия, потом отправку
+HEARTBEAT_SECONDS: Final = 120
+HEARTBEAT_FILE: Final = Path(tempfile.gettempdir()) / "findfootball.alive"
+ALERT_REPEAT_SECONDS: Final = 3600  # об одном и том же сбое пишем владельцу не чаще
+ALERTS_AT_ONCE: Final = 10  # и не больше стольких разных за это время
 CARD_EDIT_INTERVAL: Final = 3.0
 NOTICE_BATCH: Final = 50
 MENTIONS_PER_MESSAGE: Final = 50  # больше имён может не уместиться в одно сообщение
@@ -70,7 +77,12 @@ MESSAGE_LIMIT: Final = 4096
 class DatabaseSettings(BaseSettings):
     """Настройки для команд, которым не нужен токен бота: миграции, скрипты, тесты."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,  # иначе в ошибку о пустом поле попали бы соседние секреты
+    )
 
     database_url: str = "postgresql+asyncpg://football:football@localhost:5432/football"
     test_database_url: str = "postgresql+asyncpg://football:football@localhost:5433/football_test"

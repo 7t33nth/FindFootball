@@ -1,15 +1,12 @@
 """Ответы на отказы и сбои."""
 
-import logging
-
 from aiogram import Router
 from aiogram.filters import ExceptionTypeFilter
 from aiogram.types import ErrorEvent, Update
 
 from app import texts
 from app.services.errors import Refusal
-
-logger = logging.getLogger(__name__)
+from app.telegram.alerts import Alerts
 
 
 async def refused(event: ErrorEvent) -> None:
@@ -18,9 +15,8 @@ async def refused(event: ErrorEvent) -> None:
     await _tell(event.update, texts.REFUSALS[event.exception.reason])
 
 
-async def failed(event: ErrorEvent) -> None:
-    """Неожиданная ошибка. В журнал попадает только её место, без текста сообщения."""
-    logger.error("Ошибка обработчика", exc_info=event.exception)
+async def failed(event: ErrorEvent, alerts: Alerts) -> None:
+    await alerts.report(event.exception)
     await _tell(event.update, texts.FAILURE)
 
 

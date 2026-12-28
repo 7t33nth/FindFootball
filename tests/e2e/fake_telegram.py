@@ -1,5 +1,6 @@
 """Поддельный Telegram: хранит экран каждого чата, записывает вызовы и умеет отказывать."""
 
+import asyncio
 from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -87,6 +88,8 @@ class FakeSession(BaseSession):
     calls: list[TelegramMethod[Any]] = field(default_factory=list)
     messages: dict[tuple[int, int], Screen] = field(default_factory=dict)
     failures: list[Failure] = field(default_factory=list)
+    gate: asyncio.Event | None = None  # пока закрыт, отправка висит, как при медленной сети
+    waiting: int = 0
 
     def __post_init__(self) -> None:
         super().__init__()
@@ -99,6 +102,9 @@ class FakeSession(BaseSession):
             error = failure(method)
             if error is not None:
                 raise error
+        if self.gate is not None and isinstance(method, SendMessage | EditMessageText):
+            self.waiting += 1
+            await self.gate.wait()
         _check_buttons(getattr(method, "reply_markup", None))
         self.calls.append(method)
         match method:

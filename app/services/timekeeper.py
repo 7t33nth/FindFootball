@@ -1,6 +1,5 @@
 """Всё, что происходит само, когда наступает время."""
 
-import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 
@@ -33,8 +32,6 @@ from app.services.lifecycle import (
 from app.services.notices import SEAT_KINDS, Kind, notify, withdraw
 from app.services.views import awaits_answer
 
-logger = logging.getLogger(__name__)
-
 type Step = Callable[[AsyncSession, Game, datetime], Awaitable[None]]
 
 
@@ -46,7 +43,9 @@ class Timekeeper:
         self._clock = clock
 
     async def run_due(self) -> None:
+        """Сбой в одной игре не мешает остальным: все такие сбои поднимаются в конце разом."""
         now = self._clock.now()
+        errors: list[Exception] = []
         for is_due, step in (
             (_consent_is_over(now), release_unanswered),
             (_booking_is_over(now), free_booking),
@@ -55,18 +54,21 @@ class Timekeeper:
             (_game_has_started(now), finish_if_over),
             (_attendance_is_over(now), close_without_absences),
         ):
-            await self._run(is_due, step, now)
+            errors += await self._run(is_due, step, now)
         async with self._sessions.begin() as session:
             await session.execute(
                 delete(Dialog).where(Dialog.updated_at <= now - config.DIALOG_TTL)
             )
+        if errors:
+            raise ExceptionGroup("Не все сроки обработаны", errors)
 
-    async def _run(self, is_due: ColumnElement[bool], step: Step, now: datetime) -> None:
+    async def _run(self, is_due: ColumnElement[bool], step: Step, now: datetime) -> list[Exception]:
         async with self._sessions() as session:
             game_ids = await session.scalars(
                 select(Game.id).where(is_due, ~Game.is_demo).order_by(Game.id)
             )
             due = list(game_ids)
+        errors = []
         for game_id in due:
             try:
                 async with self._sessions.begin() as session:
@@ -74,8 +76,9 @@ class Timekeeper:
                     # Пока ждали блокировку, игру могли изменить
                     if await session.scalar(select(is_due).where(Game.id == game_id)):
                         await step(session, game, now)
-            except Exception:
-                logger.exception("Игра %s: шаг %s не выполнен", game_id, step.__name__)
+            except Exception as error:
+                errors.append(error)
+        return errors
 
 
 def _consent_is_over(now: datetime) -> ColumnElement[bool]:
