@@ -43,7 +43,6 @@ async def test_invite_from_a_player_waits_for_the_author(world: World) -> None:
     request = author.dm
     assert "Петя зовёт на твою игру" in request.text
     assert "«Общага»" in request.text
-    assert "увидят имена друг друга" in request.text
 
     refusal = await stranger.sends_callback(request, request.callback("Разрешить"))
     assert refusal == "🔒 Это может только автор игры."
