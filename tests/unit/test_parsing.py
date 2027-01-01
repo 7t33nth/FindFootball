@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import date, time
 
 import pytest
 from hypothesis import given
@@ -8,6 +8,7 @@ from app import config
 from app.domain.money import share
 from app.domain.parsing import (
     clean_text,
+    parse_day,
     parse_map_point,
     parse_players,
     parse_price,
@@ -15,6 +16,7 @@ from app.domain.parsing import (
     parse_time_range,
 )
 from app.domain.plural import count, plural
+from app.domain.terms import suggested_days
 
 
 @pytest.mark.parametrize(
@@ -204,3 +206,98 @@ def test_map_point_is_a_link_coordinates_or_an_exact_address(text: str, expected
 )
 def test_map_point_is_not_guessed(text: str) -> None:
     assert parse_map_point(text) is None
+
+
+FRIDAY = date(2027, 1, 1)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("16 января", date(2027, 1, 16)),
+        ("сб, 16 января", date(2027, 1, 16)),
+        ("16 Января (суббота)", date(2027, 1, 16)),
+        ("в субботу, 16-го января 2027 г.", date(2027, 1, 16)),
+        ("16 янв.", date(2027, 1, 16)),
+        ("16.01", date(2027, 1, 16)),
+        ("16.1.27", date(2027, 1, 16)),
+        ("16/01/2027", date(2027, 1, 16)),
+        ("2027-01-16", date(2027, 1, 16)),
+        ("16", date(2027, 1, 16)),
+        ("16 числа", date(2027, 1, 16)),
+        ("суббота", date(2027, 1, 2)),
+        ("в эту субботу", date(2027, 1, 2)),
+        ("в пятницу", FRIDAY),
+        ("чт", date(2027, 1, 7)),
+        ("Сегодня", FRIDAY),
+        ("завтра", date(2027, 1, 2)),
+        ("Завтра, 2 января", date(2027, 1, 2)),
+        ("послезавтра, вс", date(2027, 1, 3)),
+        ("31 декабря", date(2027, 12, 31)),
+        ("31.12.2026", date(2026, 12, 31)),
+    ],
+)
+def test_day_can_be_written_in_many_ways(text: str, expected: date) -> None:
+    written = parse_day(text, FRIDAY)
+    assert written is not None
+    assert written.day == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "скоро",
+        "30 февраля",
+        "32",
+        "0",
+        "16 попугаев",
+        "16.13",
+        "в следующую субботу",
+        "сб или вс",
+        "16 января 19:00",
+        "5 января 0000",
+    ],
+)
+def test_unclear_day_is_not_guessed(text: str) -> None:
+    assert parse_day(text, FRIDAY) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "today", "expected"),
+    [
+        ("5 января", date(2026, 12, 28), date(2027, 1, 5)),
+        ("5", date(2026, 12, 28), date(2027, 1, 5)),
+        ("27 декабря", date(2026, 12, 28), date(2026, 12, 27)),
+        ("31", date(2027, 2, 1), date(2027, 3, 31)),
+        ("29 февраля", date(2027, 12, 20), date(2028, 2, 29)),
+    ],
+)
+def test_day_without_a_year_is_the_nearest_one(text: str, today: date, expected: date) -> None:
+    written = parse_day(text, today)
+    assert written is not None
+    assert written.day == expected
+
+
+def test_named_weekday_is_kept_to_compare_with_the_date() -> None:
+    written = parse_day("пт, 16 января", FRIDAY)
+    assert written is not None
+    assert (written.day.weekday(), written.weekday) == (5, 4)
+
+
+@pytest.mark.parametrize("text", ["3\u0664", "1" * 50, "-5", "...", "2027-02-30"])
+def test_strange_day_does_not_break_anything(text: str) -> None:
+    assert parse_day(text, FRIDAY) is None
+
+
+@pytest.mark.parametrize(
+    ("today", "days"),
+    [
+        (date(2027, 1, 1), [1, 2, 3]),  # пятница
+        (date(2027, 1, 2), [2, 3]),  # суббота
+        (date(2027, 1, 3), [3, 4, 9]),  # воскресенье
+        (date(2027, 1, 4), [4, 5, 9, 10]),  # понедельник
+    ],
+)
+def test_quick_days_do_not_repeat(today: date, days: list[int]) -> None:
+    assert [day.day for day in suggested_days(today)] == days

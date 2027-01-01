@@ -195,7 +195,7 @@ async def _accept(
     data = await state.get_data()
     question, *queue = data["queue"]
     try:
-        draft = QUESTIONS[question].read(Draft.from_dict(data["draft"]), answer)
+        draft = QUESTIONS[question].read(Draft.from_dict(data["draft"]), answer, clock.now())
     except BadAnswer as error:
         await _ask(event, state, clock, problem=str(error))
         return
@@ -218,7 +218,7 @@ async def _ask(
     data = await state.get_data()
     draft, question = Draft.from_dict(data["draft"]), data["queue"][0]
     await state.set_state(GameDialog.question)
-    text = QUESTIONS[question].text(draft)
+    text = QUESTIONS[question].text(draft, clock.now())
     await show(
         event,
         f"{problem}\n\n{text}" if problem else text,

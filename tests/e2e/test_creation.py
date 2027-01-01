@@ -9,8 +9,13 @@ async def test_game_is_created_in_a_dialog_and_shown_in_the_chat(world: World) -
     await vasya.presses(vasya.dm, "Да, есть")
     await vasya.presses(vasya.dm, "10")
     await vasya.presses(vasya.dm, "12")
-    assert len(vasya.dm.buttons) == 14
-    await vasya.presses(vasya.dm, "пт, 15 января")
+    assert vasya.dm.buttons == [
+        "Сегодня, 13 января",
+        "Завтра, 14 января",
+        "сб, 16 января",
+        "вс, 17 января",
+    ]
+    await vasya.writes("пт, 15 января")
     await vasya.presses(vasya.dm, "19:00")
 
     preview = vasya.dm
@@ -99,8 +104,14 @@ async def test_wrong_answer_is_explained_and_nothing_is_lost(world: World) -> No
     await vasya.writes("8")
     assert "Минимум не может быть больше максимума" in vasya.dm.text
     await vasya.writes("12")
-    await vasya.writes("завтра")
-    assert "Выбери день кнопкой" in vasya.dm.text
+    await vasya.writes("когда-нибудь")
+    assert "Не понял день. Напиши, например, «23 января»" in vasya.dm.text
+    await vasya.writes("пт, 16 января")
+    assert "получается «сб, 16 января»" in vasya.dm.text
+    await vasya.writes("12 января")
+    assert "Этот день уже прошёл" in vasya.dm.text
+    await vasya.writes("1 мая")
+    assert "Самый поздний день сейчас: 13 апреля" in vasya.dm.text
     await vasya.sends_callback(vasya.dm, "a:day:2027-01-13")
     await vasya.writes("11:00")
     assert "Это время уже прошло" in vasya.dm.text

@@ -2,22 +2,24 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app import config, texts
+from app.domain import schedule
 from app.domain.parsing import (
     clean_text,
+    parse_day,
     parse_map_point,
     parse_players,
     parse_price,
     parse_time,
     parse_time_range,
 )
-from app.domain.terms import Draft, available_days
+from app.domain.terms import Draft, last_day, suggested_days
 from app.telegram.card import map_button
 
 NOTHING = "-"  # «не имеет значения» или «не указывать»
@@ -41,9 +43,9 @@ class BadAnswer(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Question:
-    text: Callable[[Draft], str]
+    text: Callable[[Draft, datetime], str]
     buttons: Callable[[Draft, datetime], list[list[tuple[str, str]]]]
-    read: Callable[[Draft, str], Draft]
+    read: Callable[[Draft, str, datetime], Draft]
 
 
 def _optional(draft: Draft, term: str, answer: str, parse: Callable[[str], Any], bad: str) -> Draft:
@@ -56,7 +58,7 @@ def _optional(draft: Draft, term: str, answer: str, parse: Callable[[str], Any],
     return draft.with_values(**{term: value})
 
 
-def _read_field(draft: Draft, answer: str) -> Draft:
+def _read_field(draft: Draft, answer: str, _: datetime) -> Draft:
     choice = {"yes": True, "no": False, "да": True, "нет": False}.get(answer.strip().lower())
     if choice is None:
         raise BadAnswer(texts.BAD_FIELD)
@@ -66,8 +68,8 @@ def _read_field(draft: Draft, answer: str) -> Draft:
     return draft.with_values(has_field=choice, start=None, end=None)
 
 
-def _read_players(term: str) -> Callable[[Draft, str], Draft]:
-    def read(draft: Draft, answer: str) -> Draft:
+def _read_players(term: str) -> Callable[[Draft, str, datetime], Draft]:
+    def read(draft: Draft, answer: str, _: datetime) -> Draft:
         result = _optional(draft, term, answer, parse_players, texts.BAD_PLAYERS)
         if (
             result.min_players is not None
@@ -80,14 +82,31 @@ def _read_players(term: str) -> Callable[[Draft, str], Draft]:
     return read
 
 
-def _read_day(draft: Draft, answer: str) -> Draft:
-    try:
-        return draft.with_values(day=date.fromisoformat(answer))
-    except ValueError:
-        raise BadAnswer(texts.BAD_DAY) from None
+def _read_day(draft: Draft, answer: str, now: datetime) -> Draft:
+    today = schedule.to_local(now).date()
+    written = parse_day(answer, today)
+    if written is None:
+        raise BadAnswer(texts.BAD_DAY.format(example=_day_example(today)))
+    day, last = written.day, last_day(today)
+    if day < today:
+        raise BadAnswer(texts.DAY_IN_PAST.format(example=_day_example(today)))
+    if day > last:
+        raise BadAnswer(texts.DAY_TOO_FAR.format(last=texts.short_day(last)))
+    if written.weekday not in (None, day.weekday()):
+        raise BadAnswer(texts.WRONG_WEEKDAY.format(day=texts.day(day)))
+    return draft.with_values(day=day)
 
 
-def _read_start(draft: Draft, answer: str) -> Draft:
+def _day_example(today: date) -> str:
+    """Пример даты, которую бот сейчас точно примет."""
+    return texts.short_day(today + timedelta(days=10))
+
+
+def _ask_day(_: Draft, now: datetime) -> str:
+    return texts.ASK_DAY.format(example=_day_example(schedule.to_local(now).date()))
+
+
+def _read_start(draft: Draft, answer: str, _: datetime) -> Draft:
     if draft.has_field:
         start = parse_time(answer)
         if start is None:
@@ -99,23 +118,23 @@ def _read_start(draft: Draft, answer: str) -> Draft:
     return draft.with_values(start=window[0], end=window[1])
 
 
-def _read_end(draft: Draft, answer: str) -> Draft:
+def _read_end(draft: Draft, answer: str, _: datetime) -> Draft:
     return _optional(draft, "end", answer, parse_time, texts.BAD_TIME)
 
 
-def _read_price(term: str) -> Callable[[Draft, str], Draft]:
-    return lambda draft, answer: _optional(draft, term, answer, parse_price, texts.BAD_PRICE)
+def _read_price(term: str) -> Callable[[Draft, str, datetime], Draft]:
+    return lambda draft, answer, _: _optional(draft, term, answer, parse_price, texts.BAD_PRICE)
 
 
-def _read_text(term: str, limit: int) -> Callable[[Draft, str], Draft]:
+def _read_text(term: str, limit: int) -> Callable[[Draft, str, datetime], Draft]:
     bad = texts.too_long(limit)
-    return lambda draft, answer: _optional(
+    return lambda draft, answer, _: _optional(
         draft, term, answer, lambda value: clean_text(value, limit), bad
     )
 
 
-def _read_place(draft: Draft, answer: str) -> Draft:
-    result = _read_text("place", config.MAX_PLACE_LENGTH)(draft, answer)
+def _read_place(draft: Draft, answer: str, now: datetime) -> Draft:
+    result = _read_text("place", config.MAX_PLACE_LENGTH)(draft, answer, now)
     if result.place == draft.place:
         return result
     # Точка прежнего места новому не подходит. Ссылка на карту вместо названия сразу даёт новую
@@ -123,7 +142,7 @@ def _read_place(draft: Draft, answer: str) -> Draft:
     return result.with_values(map_point=parse_map_point(answer) if is_link else None)
 
 
-def _read_map_point(draft: Draft, answer: str) -> Draft:
+def _read_map_point(draft: Draft, answer: str, _: datetime) -> Draft:
     return _optional(draft, "map_point", answer, parse_map_point, texts.BAD_MAP_POINT)
 
 
@@ -137,7 +156,8 @@ def _players_buttons(_: Draft, __: datetime) -> list[list[tuple[str, str]]]:
 
 
 def _day_buttons(_: Draft, now: datetime) -> list[list[tuple[str, str]]]:
-    days = [(texts.day(day), day.isoformat()) for day in available_days(now)]
+    today = schedule.to_local(now).date()
+    days = [(texts.day_button(day, today), day.isoformat()) for day in suggested_days(today)]
     return [days[index : index + 2] for index in range(0, len(days), 2)]
 
 
@@ -153,17 +173,17 @@ def _skip_button(_: Draft, __: datetime) -> list[list[tuple[str, str]]]:
     return [[(texts.REMOVE_VALUE, NOTHING)]]
 
 
-def _always(text: str) -> Callable[[Draft], str]:
-    return lambda _: text
+def _always(text: str) -> Callable[[Draft, datetime], str]:
+    return lambda _, __: text
 
 
 QUESTIONS: dict[str, Question] = {
     "has_field": Question(_always(texts.ASK_FIELD), _field_buttons, _read_field),
     "min_players": Question(_always(texts.ASK_MIN), _players_buttons, _read_players("min_players")),
     "max_players": Question(_always(texts.ASK_MAX), _players_buttons, _read_players("max_players")),
-    "day": Question(_always(texts.ASK_DAY), _day_buttons, _read_day),
+    "day": Question(_ask_day, _day_buttons, _read_day),
     "start": Question(
-        lambda draft: texts.ASK_START if draft.has_field else texts.ASK_WINDOW,
+        lambda draft, _: texts.ASK_START if draft.has_field else texts.ASK_WINDOW,
         _start_buttons,
         _read_start,
     ),

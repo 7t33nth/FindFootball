@@ -46,7 +46,16 @@ def text(value: str) -> str:
 
 
 def day(value: date) -> str:
-    return f"{WEEKDAYS[value.weekday()]}, {value.day} {MONTHS[value.month - 1]}"
+    return f"{WEEKDAYS[value.weekday()]}, {short_day(value)}"
+
+
+def short_day(value: date) -> str:
+    return f"{value.day} {MONTHS[value.month - 1]}"
+
+
+def day_button(value: date, today: date) -> str:
+    near = {0: "Сегодня", 1: "Завтра"}.get((value - today).days)
+    return day(value) if near is None else f"{near}, {short_day(value)}"
 
 
 def clock_time(moment: datetime) -> str:
@@ -144,7 +153,7 @@ FIELD_NO = "Нет, ещё ищем"
 ASK_MIN = "Сколько людей нужно минимум? Выбери или напиши число."
 ASK_MAX = "Сколько людей максимум? Выбери или напиши число."
 DOES_NOT_MATTER = "Не имеет значения"
-ASK_DAY = "В какой день играем?"
+ASK_DAY = "В какой день играем? Выбери или напиши, например «{example}» или «суббота»."
 ASK_START = "Во сколько начало? Выбери или напиши, например 19:30."
 ASK_WINDOW = (
     "Когда удобно играть? Выбери промежуток или напиши свой, например 19:00-22:00. "
@@ -166,7 +175,10 @@ BACK = "Назад"
 OTHER_DAY = "Другой день"
 
 BAD_PLAYERS = f"Нужно целое число от 1 до {config.MAX_PLAYERS_LIMIT}."
-BAD_DAY = "Выбери день кнопкой."
+BAD_DAY = "Не понял день. Напиши, например, «{example}», «суббота» или «завтра»."
+DAY_IN_PAST = "Этот день уже прошёл. Напиши другой, например «{example}»."
+DAY_TOO_FAR = "Это слишком далеко. Самый поздний день сейчас: {last}."
+WRONG_WEEKDAY = "Дата и день недели не сходятся: получается «{day}». Какой день нужен?"
 BAD_TIME = "Не понял время. Напиши, например, 19:30 или просто 19."
 BAD_WINDOW = "Не понял промежуток. Напиши, например, 19:00-22:00."
 BAD_PRICE = "Не понял сумму. Напиши только число, например 15000."

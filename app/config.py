@@ -13,7 +13,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 TIMEZONE: Final = ZoneInfo("Asia/Almaty")
 
 # Создание игры
-DAYS_AHEAD: Final = 14
+DAYS_AHEAD: Final = 90  # дальше игру не назначить: скорее всего, это опечатка в дате
 MAX_PLAYERS_LIMIT: Final = 200
 MAX_PRICE: Final = 10_000_000
 MAX_PLACE_LENGTH: Final = 100

@@ -1,13 +1,28 @@
 """Разбор того, что человек ввёл текстом. Непонятный ввод даёт None."""
 
 import re
-from datetime import time
+from dataclasses import dataclass
+from datetime import date, time, timedelta
 from urllib.parse import quote, urlsplit
 
 from app import config
 
 _TIME = re.compile(r"(\d{1,2})(?:\s*[:.]\s*(\d{2})|(\d{2}))?")
 _RANGE_SEPARATORS = re.compile(r"\s*(?:-|–|—|\bдо\b)\s*|\s+")
+_WEEKDAYS = (
+    "пн|пон[а-я]*",
+    "вт[а-я]*",
+    "ср[а-я]*",
+    "чт|чет[а-я]*",
+    "пт|пят[а-я]*",
+    "сб|суб[а-я]*",
+    "вс|воск[а-я]*",
+)
+_MONTHS = ("янв", "фев", "мар", "апр", "ма[йя]", "июн", "июл", "авг", "сен", "окт", "ноя", "дек")
+_NEAR_DAYS = {"сегодня": 0, "завтра": 1, "послезавтра": 2}
+_FILLERS = re.compile(r"\b(?:в|во|на|эт[уао]|ближайш[а-я]+|числа|года|г)\b|[,()]|(?<=\d)-?го\b")
+_DAY_IN_WORDS = re.compile(r"(\d{1,2})\s*([а-я]{3,8})\.?(?:\s+(\d{4}))?")
+_DAY_IN_NUMBERS = re.compile(r"(\d{1,2})(?:\s*[./-]\s*(\d{1,2})(?:\s*[./-]\s*(\d{4}|\d{2}))?)?")
 _LINK = re.compile(r"https?://[^\s<>\"]+", re.IGNORECASE)
 _COORDINATES = re.compile(r"(-?\d{1,2}[.]\d+)\s*[,;\s]\s*(-?\d{1,3}[.]\d+)")
 # Кнопка «Открыть на карте» ведёт только в известные карты, а не на любой сайт
@@ -37,6 +52,90 @@ def parse_time(text: str) -> time | None:
     if hour > 23 or minute > 59:
         return None
     return time(hour, minute)
+
+
+@dataclass(frozen=True, slots=True)
+class WrittenDay:
+    day: date
+    weekday: int | None  # день недели, если он или «завтра» есть в ответе
+
+
+def parse_day(text: str, today: date) -> WrittenDay | None:
+    """Понимает «16 января», «сб, 16 января», «16.01», «16», «суббота» и «завтра».
+
+    День может оказаться в прошлом или слишком далеко: решать, годится ли он, не здесь.
+    """
+    words = text.strip().lower().rstrip(".")
+    try:
+        return WrittenDay(date.fromisoformat(words), None)
+    except ValueError:
+        words = _FILLERS.sub(" ", words)
+    named: date | None = None
+    rest: list[str] = []
+    for word in filter(None, (word.rstrip(".") for word in words.split())):
+        day = _named_day(word, today)
+        if day is None:
+            rest.append(word)
+        elif named in (None, day):
+            named = day
+        else:
+            return None
+    weekday = None if named is None else named.weekday()
+    day = _date(" ".join(rest), today) if rest else named
+    return None if day is None else WrittenDay(day, weekday)
+
+
+def _named_day(word: str, today: date) -> date | None:
+    """«Завтра» или ближайший день недели, сегодняшний тоже."""
+    if word in _NEAR_DAYS:
+        return today + timedelta(days=_NEAR_DAYS[word])
+    weekday = _index(_WEEKDAYS, word)
+    return None if weekday is None else today + timedelta(days=(weekday - today.weekday()) % 7)
+
+
+def _date(text: str, today: date) -> date | None:
+    words, numbers = _DAY_IN_WORDS.fullmatch(text), _DAY_IN_NUMBERS.fullmatch(text)
+    if words is not None:
+        index = _index(tuple(f"{month}[а-я]*" for month in _MONTHS), words[2])
+        if index is None:
+            return None
+        day, month, year = int(words[1]), index + 1, words[3]
+    elif numbers is not None:
+        day, year = int(numbers[1]), numbers[3]
+        if numbers[2] is None:
+            return _day_of_month(day, today)
+        month = int(numbers[2])
+    else:
+        return None
+    if year is not None:
+        return _real(int(year) + (2000 if len(year) == 2 else 0), month, day)
+    this_year, next_year = (_real(today.year + shift, month, day) for shift in (0, 1))
+    if this_year is not None and this_year >= today:
+        return this_year
+    # В декабре «5 января» это следующий год, а вчерашнее число скорее ошибка
+    limit = today + timedelta(days=config.DAYS_AHEAD)
+    return next_year if next_year is not None and next_year <= limit else this_year
+
+
+def _day_of_month(day: int, today: date) -> date | None:
+    """Ближайшее такое число: в этом месяце или в одном из следующих."""
+    for shift in range(3):
+        years, month = divmod(today.month - 1 + shift, 12)
+        result = _real(today.year + years, month + 1, day)
+        if result is not None and result >= today:
+            return result
+    return None
+
+
+def _real(year: int, month: int, day: int) -> date | None:
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def _index(patterns: tuple[str, ...], word: str) -> int | None:
+    return next((i for i, pattern in enumerate(patterns) if re.fullmatch(pattern, word)), None)
 
 
 def parse_time_range(text: str) -> tuple[time, time] | None:

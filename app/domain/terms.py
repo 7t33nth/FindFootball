@@ -159,7 +159,11 @@ class Draft:
         return cls(**values)
 
 
-def available_days(now: datetime) -> list[date]:
-    """Дни, которые предлагаются кнопками."""
-    today = schedule.to_local(now).date()
-    return [today + timedelta(days=shift) for shift in range(config.DAYS_AHEAD)]
+def suggested_days(today: date) -> list[date]:
+    """Дни для быстрых кнопок: сегодня, завтра и ближайшие выходные. Остальные пишут текстом."""
+    saturday, sunday = (today + timedelta(days=(day - today.weekday()) % 7) for day in (5, 6))
+    return sorted({today, today + timedelta(days=1), saturday, sunday})
+
+
+def last_day(today: date) -> date:
+    return today + timedelta(days=config.DAYS_AHEAD)
