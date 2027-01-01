@@ -80,6 +80,7 @@ async def test_game_link_opens_a_card_in_private(world: World) -> None:
     await guest.opens("https://t.me/footbot?start=g_wrong")
     assert "Такой игры нет" in guest.dm.text
     await author.presses(author.dm, "Отменить игру")
+    await author.presses(author.dm, "Без причины")
     await author.presses(author.dm, "Да, отменить")
     await guest.opens(found[0])
     assert "отменили" in guest.dm.text
@@ -160,6 +161,7 @@ async def test_cancel_reaches_every_chat_and_every_player_once(world: World) -> 
     await kolya.presses(world.telegram.last(dorm.id), "Иду")
 
     await author.presses(panel, "Отменить игру")
+    await author.presses(panel, "Без причины")
     assert "Отменить игру пт, 15 января, 19:00?" in panel.text
     await author.presses(panel, "Да, отменить")
 
@@ -288,6 +290,7 @@ async def test_blocked_players_are_mentioned_in_one_message(world: World) -> Non
         await player.presses(card, "Иду")
         world.telegram.fail_chat(player.id, forbidden)
     await author.presses(author.dm, "Отменить игру")
+    await author.presses(author.dm, "Без причины")
     await author.presses(author.dm, "Да, отменить")
     mentions = [
         call.text

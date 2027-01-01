@@ -65,6 +65,7 @@ async def test_telegram_failure_only_delays(world: World, failure: object, kind:
     await petya.writes("/start")
     await petya.presses(card, "Иду")
     await author.presses(author.dm, "Отменить игру")
+    await author.presses(author.dm, "Без причины")
     world.background = False
     await author.presses(author.dm, "Да, отменить")
     world.telegram.fail_once(kind, failure)  # type: ignore[arg-type]

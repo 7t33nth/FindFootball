@@ -46,6 +46,7 @@ async def test_stop_lets_started_sends_finish(world: World) -> None:
     await author.manages_game()
     world.background = False
     await author.presses(author.dm, "Отменить игру")
+    await author.presses(author.dm, "Без причины")
     await author.presses(author.dm, "Да, отменить")
 
     world.telegram.gate = asyncio.Event()

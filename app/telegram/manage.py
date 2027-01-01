@@ -15,6 +15,18 @@ class ManageButton(CallbackData, prefix="m"):
     game_id: int
 
 
+class CancelButton(CallbackData, prefix="c"):
+    """Причина отмены: одна из готовых, `NO_REASON` или `OWN_REASON`, написанная автором."""
+
+    game_id: int
+    reason: str
+    sure: bool
+
+
+NO_REASON = "none"
+OWN_REASON = "own"
+
+
 def manage_keyboard(view: GameView, now: datetime) -> InlineKeyboardMarkup:
     def button(text: str, action: str) -> InlineKeyboardButton:
         data = ManageButton(action=action, game_id=view.id)
@@ -32,14 +44,31 @@ def manage_keyboard(view: GameView, now: datetime) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def cancel_keyboard(game_id: int) -> InlineKeyboardMarkup:
-    yes = ManageButton(action="cancel_yes", game_id=game_id).pack()
-    no = ManageButton(action="menu", game_id=game_id).pack()
+def reasons_keyboard(game_id: int) -> InlineKeyboardMarkup:
+    """Готовые причины отмены. Сама отмена только после вопроса «точно ли»."""
+    reasons = {**texts.CANCEL_REASONS, NO_REASON: texts.CANCEL_NO_REASON}
+    buttons = [
+        InlineKeyboardButton(
+            text=text,
+            callback_data=CancelButton(game_id=game_id, reason=reason, sure=False).pack(),
+        )
+        for reason, text in reasons.items()
+    ]
+    return InlineKeyboardMarkup(
+        inline_keyboard=[buttons[:2], buttons[2:], [_back("menu", game_id)]]
+    )
+
+
+def cancel_keyboard(game_id: int, reason: str) -> InlineKeyboardMarkup:
+    yes = CancelButton(game_id=game_id, reason=reason, sure=True).pack()
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [
-                InlineKeyboardButton(text=texts.CANCEL_YES, callback_data=yes),
-                InlineKeyboardButton(text=texts.CANCEL_NO, callback_data=no),
-            ]
+            [InlineKeyboardButton(text=texts.CANCEL_YES, callback_data=yes)],
+            [_back("cancel", game_id)],
         ]
     )
+
+
+def _back(action: str, game_id: int) -> InlineKeyboardButton:
+    data = ManageButton(action=action, game_id=game_id)
+    return InlineKeyboardButton(text=texts.BACK, callback_data=data.pack())

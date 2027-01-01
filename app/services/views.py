@@ -50,6 +50,7 @@ class GameView:
     confirm_deadline: datetime | None
     booker_id: int | None
     booking_expires_at: datetime | None
+    cancel_reason: str | None = None
     squad: tuple[PlayerView, ...]
     queue: tuple[PlayerView, ...]
     declined: tuple[PlayerView, ...]
@@ -162,6 +163,7 @@ async def build_view(session: AsyncSession, game: Game) -> GameView:
         confirm_deadline=game.confirm_deadline,
         booker_id=game.booker_id,
         booking_expires_at=game.booking_expires_at,
+        cancel_reason=game.cancel_reason,
         squad=tuple(people[SignupStatus.GOING]),
         queue=tuple(people[SignupStatus.WAITING]),
         declined=tuple(people[SignupStatus.DECLINED]),

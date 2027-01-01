@@ -84,6 +84,7 @@ async def test_author_can_cancel_right_from_the_shortage_message(world: World) -
     await world.wait(hours=21)
     assert author.dm.buttons == ["Позвать ещё", "Отменить игру"]
     await author.presses(author.dm, "Отменить игру")
+    await author.presses(author.dm, "Без причины")
     await author.presses(author.dm, "Да, отменить")
     assert "Игра отменена" in card.text
 
@@ -92,6 +93,7 @@ async def test_notice_waits_out_a_network_failure(world: World) -> None:
     author, office = world.person("Вася"), world.group("Офис")
     await world.new_game(author, office)
     await author.presses(author.dm, "Отменить игру")
+    await author.presses(author.dm, "Без причины")
     world.telegram.fail_once(SendMessage, network_down)
     await author.presses(author.dm, "Да, отменить")
     news = "Игра пт, 15 января, 19:00 отменена."

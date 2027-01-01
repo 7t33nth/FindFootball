@@ -123,12 +123,18 @@ def wanted(view: GameView) -> str:
     return texts.window(view.window_start, view.window_end)
 
 
+def cancel_reason(reason: str) -> str:
+    return texts.CANCEL_REASON.format(reason=texts.text(reason))
+
+
 def _title(view: GameView) -> str:
     title = f"⚽ <b>{texts.STATUS_TITLES[view.status]}</b>"
     if view.is_demo:
         title += f" ({texts.CARD_DEMO})"
     if view.is_active and view.is_full:
         title += f"\n<b>{texts.CARD_FULL}</b>"
+    if view.cancel_reason is not None:
+        title += f"\n{cancel_reason(view.cancel_reason)}"
     return title
 
 

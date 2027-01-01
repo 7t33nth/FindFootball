@@ -21,7 +21,7 @@ CARD_ACTIONS = (
     "join", "queue", "decline", "confirm", "plus", "minus", "invite", "book", "object",
 )  # fmt: skip
 MANAGE_ACTIONS = (
-    "menu", "edit", "day", "link", "invite", "search", "cancel", "cancel_yes", "finish",
+    "menu", "edit", "day", "link", "invite", "search", "cancel", "finish",
 )  # fmt: skip
 
 
@@ -32,6 +32,11 @@ def all_buttons(game_id: int, version: int, post_id: int) -> dict[str, list[str]
         "m": [f"m:{action}:{game_id}" for action in MANAGE_ACTIONS],
         "b": [f"b:{game_id}"],
         "i": [f"i:{post_id}:1", f"i:{post_id}:0"],
+        "c": [
+            f"c:{game_id}:{reason}:{sure}"
+            for reason in ("none", "weather", "own")
+            for sure in (0, 1)
+        ],
         "o": [f"o:{game_id}"],
         "a": ["a:day:2027-01-20", "a:has_field:yes"],
         "t": ["t:place"],
@@ -134,9 +139,10 @@ async def test_player_cannot_act_for_the_author(world: World, played: bool) -> N
     await petya.writes("/start")
     before = await snapshot(world)
     author_only = [data for data in situation.data["m"] if ":invite:" not in data]
-    for data in [*author_only, *situation.data["i"]]:
+    for data in [*author_only, *situation.data["i"], *situation.data["c"]]:
         for screen in (card, petya.dm):
-            assert await petya.sends_callback(screen, data) in texts.REFUSALS.values(), data
+            answer = await petya.sends_callback(screen, data)
+            assert answer in {*texts.REFUSALS.values(), texts.OLD_QUESTION}, data
             assert await snapshot(world) == before, data
 
 

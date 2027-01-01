@@ -19,6 +19,7 @@ MAX_PRICE: Final = 10_000_000
 MAX_PLACE_LENGTH: Final = 100
 MAX_LINK_LENGTH: Final = 1000
 MAX_RULES_LENGTH: Final = 500
+MAX_REASON_LENGTH: Final = 200
 DIALOG_TTL: Final = timedelta(days=1)
 
 # Приглашения и ссылка

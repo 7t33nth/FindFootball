@@ -156,6 +156,7 @@ class Game(Base):
     is_demo: Mapped[bool] = mapped_column(server_default=false(), default=False)
     created_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
+    cancel_reason: Mapped[str | None] = mapped_column(String(200))
 
 
 class GamePost(Base):

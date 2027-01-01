@@ -11,7 +11,7 @@ from app.domain.status import GameStatus
 from app.services.notices import Kind
 from app.services.outbox import Delivery, Mention
 from app.services.views import GameView, load_terms
-from app.telegram.card import CONFIRM, DECLINE, OBJECT, CardButton, wanted, when
+from app.telegram.card import CONFIRM, DECLINE, OBJECT, CardButton, cancel_reason, wanted, when
 from app.telegram.manage import ManageButton
 
 
@@ -74,7 +74,10 @@ def _text(delivery: Delivery) -> str:
             )
             return template.format(when=when(view), people=view.people, minimum=view.min_players)
         case Kind.CANCELLED:
-            return texts.CANCELLED.format(when=when(view))
+            cancelled = texts.CANCELLED.format(when=when(view))
+            if view.cancel_reason is None:
+                return cancelled
+            return f"{cancelled}\n{cancel_reason(view.cancel_reason)}"
         case Kind.INVITE_REQUEST:
             return texts.INVITE_REQUEST.format(
                 inviter=texts.name(payload["inviter"]),

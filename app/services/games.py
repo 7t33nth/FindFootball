@@ -223,11 +223,13 @@ class GameService:
             await settle(session, game, roster, now)
             return await build_view(session, game)
 
-    async def cancel(self, game_id: int, user_id: int) -> None:
+    async def cancel(self, game_id: int, user_id: int, reason: str | None = None) -> None:
+        """`reason` увидят все: она остаётся на карточке и попадает в сообщение об отмене."""
         async with self._sessions.begin() as session:
             game = await lock_game(session, game_id)
             ensure_author(game, user_id)
             ensure_active(game)
+            game.cancel_reason = reason
             await cancel_game(session, game, Actor.AUTHOR, self._clock.now(), user_id)
 
     async def finish(self, game_id: int, user_id: int) -> None:
