@@ -20,6 +20,7 @@ from aiogram.types import (
     ChatMemberMember,
     ChatMemberUpdated,
     ChatShared,
+    Location,
     Message,
     Update,
     User,
@@ -171,6 +172,9 @@ class World:
             await author.presses(author.dm, "Добавить детали")
             await author.sends_callback(author.dm, f"t:{term}")
             await author.writes(value)
+            if term == "place":
+                # Следом бот спрашивает точку на карте
+                await author.presses(author.dm, "Не указывать")
         await author.presses(author.dm, "Опубликовать")
 
     def message(self, chat: Chat, user: User | None, **fields: Any) -> Message:
@@ -208,6 +212,12 @@ class Player:
     async def writes(self, text: str, group: Group | None = None, **fields: Any) -> None:
         chat = self.private if group is None else group.as_chat()
         await self.world.feed(message=self.world.message(chat, self.user, text=text, **fields))
+
+    async def sends_location(self, latitude: float, longitude: float) -> None:
+        location = Location(latitude=latitude, longitude=longitude)
+        await self.world.feed(
+            message=self.world.message(self.private, self.user, location=location)
+        )
 
     async def opens(self, link: str) -> None:
         """Переходит по ссылке t.me/<бот>?start=... и нажимает «Старт»."""

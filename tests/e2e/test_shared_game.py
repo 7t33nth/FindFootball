@@ -121,6 +121,7 @@ async def test_change_shows_old_and_new_and_reaches_every_chat(world: World) -> 
     await author.presses(author.dm, "Изменить")
     await author.presses(author.dm, "Место")
     await author.writes("Стадион")
+    await author.presses(author.dm, "Не указывать")
     assert "Сохраняем?" in author.dm.text
     await author.presses(author.dm, "Изменить")
     await author.presses(author.dm, "Время")

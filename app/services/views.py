@@ -39,6 +39,7 @@ class GameView:
     window_start: datetime | None
     window_end: datetime | None
     place: str | None
+    map_point: str | None
     district: str | None
     approx_price: int | None
     field_price: int | None
@@ -147,6 +148,7 @@ async def build_view(session: AsyncSession, game: Game) -> GameView:
         window_start=game.window_start,
         window_end=game.window_end,
         place=game.place,
+        map_point=game.map_point,
         district=game.district,
         approx_price=game.approx_price,
         field_price=game.field_price,

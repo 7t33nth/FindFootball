@@ -27,6 +27,7 @@ class Terms:
     window_start: datetime | None = None
     window_end: datetime | None = None
     place: str | None = None
+    map_point: str | None = None
     district: str | None = None
     field_price: int | None = None
     approx_price: int | None = None
@@ -77,6 +78,7 @@ class Draft:
     start: time | None = None
     end: time | None = None
     place: str | None = None
+    map_point: str | None = None
     district: str | None = None
     field_price: int | None = None
     approx_price: int | None = None
@@ -102,6 +104,7 @@ class Draft:
                 starts_at=start,
                 ends_at=end,
                 place=self.place,
+                map_point=self.map_point,
                 field_price=self.field_price,
                 **shared,
             )
@@ -130,6 +133,7 @@ class Draft:
             start=None if local_start is None else local_start.time(),
             end=None if end is None else schedule.to_local(end).time(),
             place=terms.place,
+            map_point=terms.map_point,
             district=terms.district,
             field_price=terms.field_price,
             approx_price=terms.approx_price,

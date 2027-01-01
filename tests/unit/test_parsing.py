@@ -6,7 +6,14 @@ from hypothesis import strategies as st
 
 from app import config
 from app.domain.money import share
-from app.domain.parsing import clean_text, parse_players, parse_price, parse_time, parse_time_range
+from app.domain.parsing import (
+    clean_text,
+    parse_map_point,
+    parse_players,
+    parse_price,
+    parse_time,
+    parse_time_range,
+)
 from app.domain.plural import count, plural
 
 
@@ -155,3 +162,45 @@ def test_share_is_minimal_covering_amount_per_person(price: int, people: int) ->
     assert result is not None
     assert result * people >= price
     assert (result - 1) * people < price
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("https://2gis.kz/almaty/geo/7003", "https://2gis.kz/almaty/geo/7003"),
+        ("Поле «Арена»\nhttps://go.2gis.com/abc12.", "https://go.2gis.com/abc12"),
+        ("https://maps.app.goo.gl/AbC", "https://maps.app.goo.gl/AbC"),
+        ("https://www.google.com/maps/place/x", "https://www.google.com/maps/place/x"),
+        ("https://maps.google.com/?q=1,2", "https://maps.google.com/?q=1,2"),
+        ("https://yandex.kz/maps/-/CDabc", "https://yandex.kz/maps/-/CDabc"),
+        ("https://maps.apple.com/?ll=43,76", "https://maps.apple.com/?ll=43,76"),
+        ("https://2gis.kz/search/Поле", "https://2gis.kz/search/%D0%9F%D0%BE%D0%BB%D0%B5"),
+        ("43.238949, 76.889709", "43.238949,76.889709"),
+        ("-33.9 18.4", "-33.900000,18.400000"),
+        ("Абая 10,\nАлматы", "Абая 10, Алматы"),
+    ],
+)
+def test_map_point_is_a_link_coordinates_or_an_exact_address(text: str, expected: str) -> None:
+    assert parse_map_point(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "поле за школой",
+        "15",
+        "143.2, 276.8",
+        "https://example.com/maps",
+        "https://www.google.com/url?q=https://example.com",
+        "https://2gis.kz.example.com/geo/1",
+        "https://2gis.kz@example.com/",
+        "https://example.com\\@2gis.kz/",
+        "https://[2gis.kz/",
+        "ftp://2gis.kz/1",
+        "https://2gis.kz/" + "a" * 1000,
+        "Абая 10 " + "а" * 100,
+    ],
+)
+def test_map_point_is_not_guessed(text: str) -> None:
+    assert parse_map_point(text) is None

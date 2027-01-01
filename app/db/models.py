@@ -135,6 +135,7 @@ class Game(Base):
     window_start: Mapped[datetime | None]
     window_end: Mapped[datetime | None]
     place: Mapped[str | None] = mapped_column(String(255))
+    map_point: Mapped[str | None] = mapped_column(String(1000))  # ссылка, координаты или адрес
     district: Mapped[str | None] = mapped_column(String(255))
     approx_price: Mapped[int | None]  # примерно с человека
     field_price: Mapped[int | None]  # за всё поле

@@ -6,7 +6,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from app import texts
 from app.services.booking import BookedField
 from app.services.views import GameView
-from app.telegram.card import GiveUpButton, wanted
+from app.telegram.card import GiveUpButton, map_button, wanted
 
 NAMES_SHOWN = 30
 
@@ -59,13 +59,22 @@ def booking_keyboard(game_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_give_up(game_id)]])
 
 
-def ready_keyboard(game_id: int) -> InlineKeyboardMarkup:
+def map_point_keyboard() -> InlineKeyboardMarkup:
+    skip = BookingButton(action="no_point").pack()
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text=texts.REMOVE_VALUE, callback_data=skip)]]
+    )
+
+
+def ready_keyboard(game_id: int, map_point: str | None) -> InlineKeyboardMarkup:
     def button(text: str, action: str) -> InlineKeyboardButton:
         return InlineKeyboardButton(text=text, callback_data=BookingButton(action=action).pack())
 
     return InlineKeyboardMarkup(
         inline_keyboard=[
+            *([[map_button(map_point)]] if map_point else []),
             [button(texts.BOOKING_SAVE, "save"), button(texts.BOOKING_ADD_END, "end")],
+            [button(texts.BOOKING_ADD_MAP_POINT, "point")],
             [_give_up(game_id)],
         ]
     )

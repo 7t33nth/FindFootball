@@ -40,7 +40,13 @@ from app.telegram.dialog import (
 )
 from app.telegram.manage import ManageButton, manage_keyboard
 from app.telegram.middlewares import GROUPS
-from app.telegram.replies import CREATE_REQUEST, chat_of, choose_chat_keyboard, show
+from app.telegram.replies import (
+    CREATE_REQUEST,
+    chat_of,
+    choose_chat_keyboard,
+    location_text,
+    show,
+)
 
 
 class GameDialog(StatesGroup):
@@ -166,6 +172,17 @@ async def answer_text(
     await _accept(message, message.text or "", state, services, person, clock)
 
 
+async def answer_location(
+    message: Message, state: FSMContext, services: Services, person: Person, clock: Clock
+) -> None:
+    """Геопозиция отвечает только на вопрос о точке на карте."""
+    assert message.location is not None
+    if (await state.get_data())["queue"][0] != "map_point":
+        await _ask(message, state, clock)
+        return
+    await _accept(message, location_text(message.location), state, services, person, clock)
+
+
 async def _accept(
     event: Message | CallbackQuery,
     answer: str,
@@ -232,7 +249,7 @@ async def _show_ready(
         previous = {term: getattr(before, term) for term in changes}
         view = replace(view, previous=previous, **changes)
         text = card_text(view, above=texts.PREVIEW_CHANGED)
-    await show(event, text, draft_keyboard(published=before is not None))
+    await show(event, text, draft_keyboard(published=before is not None, map_point=terms.map_point))
 
 
 async def draft_button(
@@ -319,6 +336,9 @@ def create_router() -> Router:
     )
     router.message.register(
         answer_text, StateFilter(GameDialog.question), in_private, F.text, ~F.text.startswith("/")
+    )
+    router.message.register(
+        answer_location, StateFilter(GameDialog.question), in_private, F.location
     )
     router.callback_query.register(answer_button, AnswerButton.filter())
     router.callback_query.register(draft_button, DraftButton.filter())

@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import quote
 
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -83,6 +84,7 @@ def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboar
             button(texts.CARD_BUTTON_ADD_GUEST, ADD_GUEST),
             button(texts.CARD_BUTTON_REMOVE_GUEST, REMOVE_GUEST),
         ],
+        *([[map_button(view.map_point)]] if view.map_point else []),
         [button(texts.CARD_BUTTON_INVITE, INVITE)],
     ]
     if is_booker:
@@ -94,6 +96,13 @@ def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboar
         manage = ManageButton(action="menu", game_id=view.id)
         rows.append([InlineKeyboardButton(text=texts.MANAGE, callback_data=manage.pack())])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def map_button(point: str) -> InlineKeyboardButton:
+    """Ссылку открывает как есть, а адрес и координаты через страницу, которая зовёт карту."""
+    is_link = "://" in point
+    url = point if is_link else f"{config.MAP_PAGE}#{quote(point, safe='')}"
+    return InlineKeyboardButton(text=texts.CARD_BUTTON_MAP, url=url)
 
 
 def when(view: GameView) -> str:

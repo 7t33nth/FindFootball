@@ -17,6 +17,7 @@ DAYS_AHEAD: Final = 14
 MAX_PLAYERS_LIMIT: Final = 200
 MAX_PRICE: Final = 10_000_000
 MAX_PLACE_LENGTH: Final = 100
+MAX_LINK_LENGTH: Final = 1000
 MAX_RULES_LENGTH: Final = 500
 DIALOG_TTL: Final = timedelta(days=1)
 
@@ -72,6 +73,8 @@ TOTAL_PER_SECOND: Final = 30
 RETRY_AFTER_ATTEMPTS: Final = 3
 RETRY_AFTER_MAX_WAIT: Final = 60
 MESSAGE_LIMIT: Final = 4096
+# Страница из docs/map: открывает адрес или координаты после # в карте телефона
+MAP_PAGE: Final = "https://7t33nth.github.io/FindFootball/map/"
 
 
 class DatabaseSettings(BaseSettings):

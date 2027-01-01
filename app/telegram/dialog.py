@@ -11,12 +11,14 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from app import config, texts
 from app.domain.parsing import (
     clean_text,
+    parse_map_point,
     parse_players,
     parse_price,
     parse_time,
     parse_time_range,
 )
 from app.domain.terms import Draft, available_days
+from app.telegram.card import map_button
 
 NOTHING = "-"  # «не имеет значения» или «не указывать»
 OTHER_DAY = "day"  # вместо времени: сначала выбрать другой день
@@ -112,6 +114,19 @@ def _read_text(term: str, limit: int) -> Callable[[Draft, str], Draft]:
     )
 
 
+def _read_place(draft: Draft, answer: str) -> Draft:
+    result = _read_text("place", config.MAX_PLACE_LENGTH)(draft, answer)
+    if result.place == draft.place:
+        return result
+    # Точка прежнего места новому не подходит. Ссылка на карту вместо названия сразу даёт новую
+    is_link = "://" in answer
+    return result.with_values(map_point=parse_map_point(answer) if is_link else None)
+
+
+def _read_map_point(draft: Draft, answer: str) -> Draft:
+    return _optional(draft, "map_point", answer, parse_map_point, texts.BAD_MAP_POINT)
+
+
 def _field_buttons(_: Draft, __: datetime) -> list[list[tuple[str, str]]]:
     return [[(texts.FIELD_YES, "yes"), (texts.FIELD_NO, "no")]]
 
@@ -153,9 +168,8 @@ QUESTIONS: dict[str, Question] = {
         _read_start,
     ),
     "end": Question(_always(texts.ASK_END), _skip_button, _read_end),
-    "place": Question(
-        _always(texts.ASK_PLACE), _skip_button, _read_text("place", config.MAX_PLACE_LENGTH)
-    ),
+    "place": Question(_always(texts.ASK_PLACE), _skip_button, _read_place),
+    "map_point": Question(_always(texts.ASK_MAP_POINT), _skip_button, _read_map_point),
     "district": Question(
         _always(texts.ASK_DISTRICT),
         _skip_button,
@@ -178,7 +192,7 @@ FIRST_QUESTIONS = ["has_field", "min_players", "max_players", "day", "start"]
 def details(draft: Draft) -> list[str]:
     """Необязательные условия: их предлагает кнопка «Добавить детали»."""
     if draft.has_field:
-        return ["place", "field_price", "end", "rules"]
+        return ["place", "map_point", "field_price", "end", "rules"]
     return ["district", "approx_price"]
 
 
@@ -200,7 +214,8 @@ class DraftButton(CallbackData, prefix="d"):
     action: str
 
 
-def draft_keyboard(*, published: bool) -> InlineKeyboardMarkup:
+def draft_keyboard(*, published: bool, map_point: str | None) -> InlineKeyboardMarkup:
+    """Действия с черновиком. Кнопка карты здесь для проверки: туда ли она ведёт."""
     rows = (
         [[(texts.SAVE, "save")], [(texts.CHANGE, "change")], [(texts.CANCEL, "drop")]]
         if published
@@ -212,11 +227,14 @@ def draft_keyboard(*, published: bool) -> InlineKeyboardMarkup:
     )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [
-                InlineKeyboardButton(text=text, callback_data=DraftButton(action=action).pack())
-                for text, action in row
-            ]
-            for row in rows
+            *([[map_button(map_point)]] if map_point else []),
+            *(
+                [
+                    InlineKeyboardButton(text=text, callback_data=DraftButton(action=action).pack())
+                    for text, action in row
+                ]
+                for row in rows
+            ),
         ]
     )
 
@@ -235,7 +253,9 @@ def terms_keyboard(terms: list[str]) -> InlineKeyboardMarkup:
 
 
 def follow_ups(question: str, draft: Draft) -> list[str]:
-    """Что нужно спросить следом, чтобы черновик снова стал полным."""
+    """Что спросить следом: чего не хватает черновику и где новое место на карте."""
+    if question == "place":
+        return ["map_point"] if draft.place and not draft.map_point else []
     is_complete = draft.day is not None
     return ["start"] if question == "has_field" and is_complete and draft.start is None else []
 

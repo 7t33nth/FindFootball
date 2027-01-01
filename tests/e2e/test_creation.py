@@ -42,6 +42,52 @@ async def test_details_are_shown_on_the_card(world: World) -> None:
     assert "Правила: Без шипов" in card.text
 
 
+async def test_author_marks_the_place_on_the_map(world: World) -> None:
+    vasya, office = world.person("Вася"), world.group("Офис")
+    card = await world.new_game(vasya, office, place="Поле за школой")
+    # Одного названия мало: кнопка есть, только когда автор сам указал точку
+    assert "Открыть на карте" not in card.buttons
+
+    await vasya.presses(vasya.dm, "Изменить")
+    await vasya.presses(vasya.dm, "Точка на карте")
+    await vasya.writes("за школой")
+    assert "По этому карту не открыть" in vasya.dm.text
+    link = "https://2gis.kz/almaty/geo/70030076129543595"
+    await vasya.writes(f"Футбольное поле\n{link}")
+    assert vasya.dm.url("Открыть на карте") == link
+    await vasya.presses(vasya.dm, "Сохранить")
+    assert card.url("Открыть на карте") == link
+    assert "Место: Поле за школой" in card.text
+
+    # Новое место: прежняя точка не подходит, и бот сразу спрашивает другую
+    await vasya.presses(vasya.dm, "Изменить")
+    await vasya.presses(vasya.dm, "Место")
+    await vasya.writes("Стадион")
+    assert "Где это на карте?" in vasya.dm.text
+    await vasya.sends_location(43.238949, 76.889709)
+    await vasya.presses(vasya.dm, "Сохранить")
+    page = "https://7t33nth.github.io/FindFootball/map/"
+    assert card.url("Открыть на карте") == f"{page}#43.238949%2C76.889709"
+
+
+async def test_link_instead_of_a_name_is_already_a_point(world: World) -> None:
+    vasya, office = world.person("Вася"), world.group("Офис")
+    card = await world.new_game(vasya, office)
+    await vasya.presses(vasya.dm, "Изменить")
+    await vasya.presses(vasya.dm, "Место")
+    await vasya.writes("https://go.2gis.com/abc12")
+    await vasya.presses(vasya.dm, "Сохранить")
+    assert card.url("Открыть на карте") == "https://go.2gis.com/abc12"
+
+
+async def test_location_answers_only_the_question_about_the_map(world: World) -> None:
+    vasya, office = world.person("Вася"), world.group("Офис")
+    await vasya.writes("/game", office)
+    await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
+    await vasya.sends_location(43.238949, 76.889709)
+    assert "Поле уже есть?" in vasya.dm.text
+
+
 async def test_wrong_answer_is_explained_and_nothing_is_lost(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
     await vasya.writes("/game", office)

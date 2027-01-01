@@ -38,7 +38,7 @@ def all_buttons(game_id: int, version: int, post_id: int, signup_id: int) -> dic
         "a": ["a:day:2027-01-20", "a:has_field:yes"],
         "t": ["t:place"],
         "d": ["d:publish", "d:change", "d:details", "d:drop", "d:save"],
-        "f": ["f:save", "f:end"],
+        "f": ["f:save", "f:end", "f:point", "f:no_point"],
         # Эти кнопки действуют только на того, кто нажал
         "mute": ["mute"],
         "v": ["v"],

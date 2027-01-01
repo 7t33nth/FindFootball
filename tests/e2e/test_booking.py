@@ -1,3 +1,5 @@
+from urllib.parse import unquote
+
 from aiogram.methods import AnswerCallbackQuery
 
 from tests.e2e.fake_telegram import Screen, forbidden
@@ -64,6 +66,26 @@ async def test_second_booker_is_told_to_wait(world: World) -> None:
     await world.wait(minutes=30)
     assert "Бронирую я" in card.buttons
     assert "Поле бронирует" not in card.text
+
+
+async def test_booker_marks_the_field_on_the_map(world: World) -> None:
+    petya, office = world.person("Петя"), world.group("Офис")
+    card = await world.new_gathering(world.person("Вася"), office, minimum=1)
+    await petya.presses(card, "Иду")
+    await reserve(world, petya, card)
+    for answer in ("Арена", "19:00", "15000"):
+        await petya.writes(answer)
+    await petya.presses(petya.dm, "Указать точку на карте")
+    await petya.presses(petya.dm, "Не указывать")
+    await petya.presses(petya.dm, "Указать точку на карте")
+    await petya.writes("где-то там")
+    assert "По этому карту не открыть" in petya.dm.text
+    await petya.writes("Абая 10, зал 2")
+    await petya.presses(petya.dm, "Сохранить")
+    link = card.url("Открыть на карте")
+    assert unquote(link).endswith("/map/#Абая 10, зал 2")
+    await petya.presses(petya.dm, "Отказаться от брони")
+    assert "Открыть на карте" not in card.buttons
 
 
 async def test_booker_gives_up_from_private(world: World) -> None:

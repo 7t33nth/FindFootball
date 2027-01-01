@@ -43,6 +43,7 @@ class BookedField:
     starts_at: datetime
     ends_at: datetime | None
     field_price: int
+    map_point: str | None = None
 
 
 @dataclass(slots=True)
@@ -128,6 +129,7 @@ class BookingService:
                 raise Refusal(Reason.START_IN_PAST)
             game.has_field = True
             game.place = booked.place
+            game.map_point = booked.map_point
             game.starts_at = booked.starts_at
             game.ends_at = booked.ends_at
             game.field_price = booked.field_price
@@ -222,7 +224,7 @@ async def _lose_field(opened: _Opened, user_id: int) -> None:
     session, game, now = opened.session, opened.game, opened.now
     assert game.window_start is not None
     game.has_field = False
-    game.place = game.starts_at = game.ends_at = game.field_price = None
+    game.place = game.map_point = game.starts_at = game.ends_at = game.field_price = None
     game.booker_id = None
     game.previous = None
     game.confirm_deadline = None

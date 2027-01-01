@@ -12,7 +12,7 @@ from aiogram.types import CallbackQuery, InlineKeyboardMarkup, Message
 from app import config, texts
 from app.domain import schedule
 from app.domain.money import share
-from app.domain.parsing import clean_text, parse_price, parse_time
+from app.domain.parsing import clean_text, parse_map_point, parse_price, parse_time
 from app.services.booking import BookedField
 from app.services.container import Services
 from app.services.errors import Reason, Refusal
@@ -23,11 +23,12 @@ from app.telegram.booking import (
     BookingButton,
     ask_place_text,
     booking_keyboard,
+    map_point_keyboard,
     ready_keyboard,
     ready_text,
 )
 from app.telegram.card import CardButton, GiveUpButton, wanted
-from app.telegram.replies import chat_of, press_of, show
+from app.telegram.replies import chat_of, location_text, press_of, show
 
 
 class BookingDialog(StatesGroup):
@@ -36,6 +37,7 @@ class BookingDialog(StatesGroup):
     price = State()
     ready = State()
     end = State()
+    map_point = State()
 
 
 async def reserve(
@@ -134,13 +136,41 @@ async def read_end(message: Message, state: FSMContext) -> None:
     await _show_ready(message, state)
 
 
+async def ask_map_point(callback: CallbackQuery, state: FSMContext) -> None:
+    if await state.get_state() != BookingDialog.ready.state:
+        await callback.answer(texts.OLD_QUESTION)
+        return
+    await state.set_state(BookingDialog.map_point)
+    await show(callback, texts.ASK_MAP_POINT, map_point_keyboard())
+
+
+async def read_map_point(message: Message, state: FSMContext) -> None:
+    answer = location_text(message.location) if message.location else message.text or ""
+    point = parse_map_point(answer)
+    if point is None:
+        await message.answer(texts.BAD_MAP_POINT, reply_markup=map_point_keyboard())
+        return
+    await state.update_data(map_point=point)
+    await _show_ready(message, state)
+
+
+async def skip_map_point(callback: CallbackQuery, state: FSMContext) -> None:
+    if await state.get_state() != BookingDialog.map_point.state:
+        await callback.answer(texts.OLD_QUESTION)
+        return
+    assert isinstance(callback.message, Message)
+    await state.update_data(map_point=None)
+    await callback.answer()
+    await _show_ready(callback.message, state)
+
+
 async def _show_ready(message: Message, state: FSMContext) -> None:
     data = await state.get_data()
     booked = _booked(data)
     await state.set_state(BookingDialog.ready)
     await message.answer(
         ready_text(booked, share(booked.field_price, data["people"])),
-        reply_markup=ready_keyboard(data["game_id"]),
+        reply_markup=ready_keyboard(data["game_id"], booked.map_point),
     )
 
 
@@ -196,6 +226,7 @@ def _booked(data: dict[str, Any]) -> BookedField:
         starts_at=starts_at,
         ends_at=None if end is None else schedule.end_after(starts_at, time.fromisoformat(end)),
         field_price=data["price"],
+        map_point=data.get("map_point"),
     )
 
 
@@ -208,6 +239,8 @@ def create_router() -> Router:
     router.callback_query.register(give_up, GiveUpButton.filter())
     router.callback_query.register(save, BookingButton.filter(F.action == "save"))
     router.callback_query.register(ask_end, BookingButton.filter(F.action == "end"))
+    router.callback_query.register(ask_map_point, BookingButton.filter(F.action == "point"))
+    router.callback_query.register(skip_map_point, BookingButton.filter(F.action == "no_point"))
     router.message.register(
         continue_in_private,
         CommandStart(deep_link=True, magic=F.args.startswith(links.BOOK)),
@@ -217,4 +250,7 @@ def create_router() -> Router:
     router.message.register(read_start, StateFilter(BookingDialog.start), in_private, is_answer)
     router.message.register(read_price, StateFilter(BookingDialog.price), in_private, is_answer)
     router.message.register(read_end, StateFilter(BookingDialog.end), in_private, is_answer)
+    router.message.register(
+        read_map_point, StateFilter(BookingDialog.map_point), in_private, is_answer | F.location
+    )
     return router

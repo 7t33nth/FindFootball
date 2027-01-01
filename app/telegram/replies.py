@@ -6,6 +6,7 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     KeyboardButton,
     KeyboardButtonRequestChat,
+    Location,
     Message,
     ReplyKeyboardMarkup,
 )
@@ -52,6 +53,11 @@ async def show(
                 return
     assert event.bot is not None
     await event.bot.send_message(event.from_user.id, text, reply_markup=keyboard)
+
+
+def location_text(location: Location) -> str:
+    """Геопозиция в том же виде, в каком координаты пишут текстом."""
+    return f"{location.latitude:.6f},{location.longitude:.6f}"
 
 
 def choose_chat_keyboard(request_id: int) -> ReplyKeyboardMarkup:

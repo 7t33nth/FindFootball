@@ -1,0 +1,140 @@
+<!doctype html>
+<!--
+  Открывает адрес или координаты поля в карте телефона. Они приходят после #, поэтому на сервер
+  не попадают.
+  Кнопка в Telegram не может вести на geo:, только на https, поэтому нужна эта страница.
+-->
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="light dark">
+    <title>Место на карте</title>
+    <style>
+      :root {
+        --back: #f4f6f3;
+        --text: #17211a;
+        --muted: #56635a;
+        --line: #cfd8d0;
+        --main: #1c7040;
+        --on-main: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --back: #121814;
+          --text: #e9efea;
+          --muted: #a0ada4;
+          --line: #35423a;
+          --main: #6fce95;
+          --on-main: #0d1f14;
+        }
+      }
+      body {
+        box-sizing: border-box;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: var(--back);
+        color: var(--text);
+        font: 17px/1.4 system-ui, sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 24px;
+        font-size: 24px;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 12px;
+        color: var(--muted);
+      }
+      a {
+        display: block;
+        margin-bottom: 12px;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: inherit;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+      }
+      a:active {
+        opacity: 0.7;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--main);
+        outline-offset: 2px;
+      }
+      #default {
+        margin-bottom: 28px;
+        border-color: var(--main);
+        background: var(--main);
+        color: var(--on-main);
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="place">Место не указано</h1>
+      <a id="default" hidden>Открыть карту</a>
+      <div id="maps" hidden>
+        <p id="hint">Выбери карту:</p>
+        <a id="two-gis">2ГИС</a>
+        <a id="google">Google Карты</a>
+        <a id="apple">Apple Карты</a>
+      </div>
+    </main>
+    <script>
+      const byId = (id) => document.getElementById(id);
+
+      function readPlace() {
+        try {
+          return decodeURIComponent(location.hash.slice(1)).trim();
+        } catch {
+          return "";
+        }
+      }
+
+      const place = readPlace();
+      if (place) {
+        const query = encodeURIComponent(place);
+        const point = place.match(/^(-?\d+\.\d+),(-?\d+\.\d+)$/);
+        byId("place").textContent = point ? "Место на карте" : place;
+        // 2ГИС ждёт сначала долготу, потом широту
+        byId("two-gis").href = point
+          ? `https://2gis.kz/geo/${point[2]},${point[1]}`
+          : `https://2gis.kz/search/${query}`;
+        byId("google").href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+        byId("apple").href = `https://maps.apple.com/?q=${query}`;
+        byId("maps").hidden = false;
+
+        // На Android карту выбирает сам телефон: «всегда» или «только сейчас»
+        if (/Android/i.test(navigator.userAgent)) {
+          // В скобках geo: ждёт подпись к точке, а не часть адреса
+          const plain = encodeURIComponent(place.replace(/[()]/g, " "));
+          byId("apple").hidden = true;
+          byId("hint").textContent = "Если карта не открылась:";
+          byId("default").href = `geo:0,0?q=${plain}`;
+          byId("default").hidden = false;
+          location.href = byId("default").href;
+        }
+      }
+    </script>
+  </body>
+</html>
