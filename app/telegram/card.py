@@ -69,7 +69,7 @@ def card_text(view: GameView, above: str = "") -> str:
 
 
 def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboardMarkup | None:
-    """Кнопки карточки. `viewer_id` известен в личке: автору там видно управление."""
+    """Кнопки карточки. `viewer_id` известен в личке: там остаётся только то, что ему доступно."""
     if not view.is_active:
         return None
 
@@ -77,6 +77,10 @@ def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboar
         data = CardButton(action=action, game_id=view.id, version=view.version)
         return InlineKeyboardButton(text=text, callback_data=data.pack())
 
+    is_going, is_waiting, has_declined = (
+        any(player.user_id == viewer_id for player in people)
+        for people in (view.squad, view.queue, view.declined)
+    )
     enter = (
         button(texts.CARD_BUTTON_QUEUE, QUEUE)
         if view.is_full
@@ -84,13 +88,25 @@ def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboar
     )
     book = view.status is GameStatus.FIELD_SEARCH and view.booking_player is None
     is_booker = viewer_id is not None and viewer_id == view.booker_id
+    answers = [
+        *([] if is_going or is_waiting else [enter]),
+        *([] if has_declined else [button(texts.CARD_BUTTON_DECLINE, DECLINE)]),
+    ]
+    # Поле бронируют и гостей приводят только те, кто идёт. Карточка группы одна на всех
+    for_squad = is_going or viewer_id is None
     rows = [
-        *([[button(texts.CARD_BUTTON_BOOK, BOOK)]] if book else []),
-        [enter, button(texts.CARD_BUTTON_DECLINE, DECLINE)],
-        [
-            button(texts.CARD_BUTTON_ADD_GUEST, ADD_GUEST),
-            button(texts.CARD_BUTTON_REMOVE_GUEST, REMOVE_GUEST),
-        ],
+        *([[button(texts.CARD_BUTTON_BOOK, BOOK)]] if book and for_squad else []),
+        answers,
+        *(
+            [
+                [
+                    button(texts.CARD_BUTTON_ADD_GUEST, ADD_GUEST),
+                    button(texts.CARD_BUTTON_REMOVE_GUEST, REMOVE_GUEST),
+                ]
+            ]
+            if for_squad
+            else []
+        ),
         *([[map_button(view.map_point)]] if view.map_point else []),
         [button(texts.CARD_BUTTON_INVITE, INVITE)],
     ]

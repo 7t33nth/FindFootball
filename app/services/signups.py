@@ -105,24 +105,7 @@ class SignupService:
         """«В лист ожидания». Если место успело освободиться, человек сразу в составе."""
         async with self._open(press) as opened:
             _ensure_same_version(opened.game, press)
-            game, roster, own = opened.game, opened.roster, opened.own
-            if own is not None and own.status is SignupStatus.GOING:
-                return opened.reply(Outcome.ALREADY_IN)
-            if own is not None and own.status is SignupStatus.WAITING:
-                return opened.reply(Outcome.ALREADY_QUEUED)
-            if roster.has_seats(game):
-                await _seat(opened, press.user_id)
-                return opened.reply(Outcome.JOINED)
-            own = _own_signup(opened, press.user_id)
-            waiting = roster.waiting
-            own.status = SignupStatus.WAITING
-            own.queue_position = (waiting[-1].queue_position or 0) + 1 if waiting else 1
-            own.joined_at = None
-            own.declined_at = None
-            log_event(opened.session, game, "queued", opened.now, press.user_id)
-            await opened.session.flush()
-            await touch_cards(opened.session, game)
-            return opened.reply(Outcome.QUEUED)
+            return await _enter(opened, press.user_id)
 
     async def add_guest(self, press: Press) -> Reply:
         """«+1»: ещё один гость. Кто не записан, записывается вместе с гостем."""
@@ -131,6 +114,9 @@ class SignupService:
             own = opened.own
             if own is not None and own.status is SignupStatus.WAITING:
                 raise Refusal(Reason.QUEUE_WITHOUT_GUESTS)
+            if own is not None and own.declined_at is not None:
+                # Отказ снимает только «Иду», иначе непонятно, идёт человек или нет
+                raise Refusal(Reason.NOT_IN_SQUAD)
             is_going = own is not None and own.status is SignupStatus.GOING
             if not opened.roster.has_seats(opened.game, seats=1 if is_going else 2):
                 raise Refusal(Reason.FULL)
@@ -162,11 +148,17 @@ class SignupService:
             return opened.reply(Outcome.DECLINED)
 
     async def confirm(self, press: Press) -> Reply:
-        """«Буду»: согласие с переносом, ответ на «Точно идёшь?» или на напоминание."""
+        """«Буду»: согласие с переносом, ответ на «Точно идёшь?» или на напоминание.
+
+        Кто перед этим отказался или промолчал, возвращается: кнопки под вопросом остаются.
+        """
         async with self._open(press) as opened:
             game, own = opened.game, opened.own
-            if own is None or own.status is not SignupStatus.GOING:
+            if own is None:
                 raise Refusal(Reason.NOT_IN_SQUAD)
+            if own.status is not SignupStatus.GOING:
+                _ensure_same_version(game, press)
+                return await _enter(opened, press.user_id, confirmed=True)
             if press.version < (game.confirm_version or 0):
                 raise Refusal(Reason.GAME_CHANGED)
             if own.confirmed_version < game.version:
@@ -215,10 +207,37 @@ def _own_signup(opened: _Opened, user_id: int) -> Signup:
     return opened.own
 
 
-async def _seat(opened: _Opened, user_id: int, guests: int = 0) -> Signup:
+async def _enter(opened: _Opened, user_id: int, *, confirmed: bool = False) -> Reply:
+    """В состав, а если мест нет, то в лист ожидания."""
+    own = opened.own
+    if own is not None and own.status is SignupStatus.GOING:
+        return opened.reply(Outcome.ALREADY_IN)
+    if own is not None and own.status is SignupStatus.WAITING:
+        return opened.reply(Outcome.ALREADY_QUEUED)
+    if opened.roster.has_seats(opened.game):
+        await _seat(opened, user_id, confirmed=confirmed)
+        return opened.reply(Outcome.JOINED)
+    own = _own_signup(opened, user_id)
+    waiting = opened.roster.waiting
+    own.status = SignupStatus.WAITING
+    own.queue_position = (waiting[-1].queue_position or 0) + 1 if waiting else 1
+    own.joined_at = None
+    own.declined_at = None
+    log_event(opened.session, opened.game, "queued", opened.now, user_id)
+    await opened.session.flush()
+    await touch_cards(opened.session, opened.game)
+    return opened.reply(Outcome.QUEUED)
+
+
+async def _seat(
+    opened: _Opened, user_id: int, guests: int = 0, *, confirmed: bool = False
+) -> Signup:
     own = _own_signup(opened, user_id)
     await take_seat(opened.session, opened.game, own, opened.now)
     own.guests = guests
+    if confirmed:
+        # Человек только что ответил «Буду»: второй раз спрашивать не нужно
+        own.confirmed_version = opened.game.version
     log_event(opened.session, opened.game, "joined", opened.now, user_id)
     await opened.session.flush()
     await settle(opened.session, opened.game, opened.roster, opened.now)
