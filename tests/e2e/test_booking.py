@@ -82,6 +82,24 @@ async def test_booker_gives_up_from_private(world: World) -> None:
     assert "Бронирую я" in card.buttons
 
 
+async def test_booker_gives_up_when_people_are_missing(world: World) -> None:
+    petya, kolya, office = world.person("Петя"), world.person("Коля"), world.group("Офис")
+    card = await world.new_gathering(world.person("Вася"), office, minimum=2)
+    await petya.presses(card, "Иду")
+    await kolya.presses(card, "Иду")
+    await reserve(world, petya, card)
+    for answer in ("Арена", "19:00", "дорого", "0"):
+        await petya.writes(answer)
+    await petya.presses(petya.dm, "Сохранить")
+    await kolya.presses(card, "Не смогу")
+    assert "Арена" in card.text
+    await petya.presses(petya.dm, "Отказаться от брони")
+    assert "Бронь снята" in petya.dm.text
+    assert "Арена" not in card.text
+    assert "Сначала соберём людей" in world.telegram.last(office.id).text
+    assert "Бронирую я" not in card.buttons
+
+
 async def test_wrong_booking_input_is_repeated(world: World) -> None:
     petya, office = world.person("Петя"), world.group("Офис")
     card = await world.new_gathering(world.person("Вася"), office, minimum=1)

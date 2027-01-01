@@ -157,8 +157,6 @@ class BookingService:
                 await session.flush()
                 await touch_cards(session, game)
                 return
-            if game.status is not GameStatus.CONFIRMED:
-                raise Refusal(Reason.BOOKING_NOT_NOW)
             assert game.starts_at is not None and game.window_start is not None
             if game.starts_at <= now:
                 raise Refusal(Reason.GAME_STARTED)
@@ -230,7 +228,10 @@ async def _lose_field(opened: _Opened, user_id: int) -> None:
     game.confirm_deadline = None
     game.deadline_at = schedule.gathering_deadline(game.window_start, now)
     game.version += 1
-    move(session, game, GameStatus.FIELD_SEARCH, Actor.BOOKER, now, user_id)
+    # Людей меньше минимума: сначала нужно собрать состав, и только потом искать другое поле
+    is_short = game.status is GameStatus.RECRUITING
+    status = GameStatus.GATHERING if is_short else GameStatus.FIELD_SEARCH
+    move(session, game, status, Actor.BOOKER, now, user_id)
     await withdraw(session, game.id, kinds=[*SEAT_KINDS, Kind.FIELD_FOUND, Kind.BOOKING_OBJECTION])
     await notify_chats(session, game, Kind.FIELD_LOST, now)
     await plan_all(session, game, [], now)

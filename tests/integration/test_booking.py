@@ -200,7 +200,46 @@ async def test_booking_stays_while_the_squad_is_too_small(pitch: Field) -> None:
     game_id, office, _, players = await gathered(pitch)
     await book(pitch, game_id, players[0], office)
     await pitch.services.signups.decline(await pitch.press(game_id, players[1], office))
-    with pytest.raises(Refusal, match=Reason.BOOKING_NOT_NOW):
+    game = await pitch.row(game_id)
+    assert (game.status, game.place, game.booker_id) == (
+        GameStatus.RECRUITING,
+        "Арена",
+        players[0].id,
+    )
+
+
+async def test_booker_gives_up_while_the_squad_is_too_small(pitch: Field) -> None:
+    game_id, office, _, players = await gathered(pitch)
+    await book(pitch, game_id, players[0], office)
+    await pitch.services.signups.decline(await pitch.press(game_id, players[1], office))
+    with pytest.raises(Refusal, match=Reason.NOT_BOOKER):
+        await pitch.services.booking.give_up(game_id, players[2].id)
+    await pitch.services.booking.give_up(game_id, players[0].id)
+    game = await pitch.row(game_id)
+    assert (game.status, game.has_field, game.place, game.booker_id) == (
+        GameStatus.GATHERING,
+        False,
+        None,
+        None,
+    )
+    assert game.deadline_at is not None
+    assert len(await pitch.notices(game_id, "field_lost")) == 1
+    assert await pitch.notices(game_id, "reminder_day") == []
+    assert len(await pitch.signups(game_id, SignupStatus.GOING)) == 2
+
+    # Минимум набрался снова: поле ищут заново
+    await pitch.fill(game_id, office, 1)
+    assert (await pitch.row(game_id)).status is GameStatus.FIELD_SEARCH
+
+
+async def test_field_cannot_be_given_up_after_the_start(pitch: Field) -> None:
+    game_id, office, _, players = await gathered(pitch)
+    await book(pitch, game_id, players[0], office)
+    await pitch.services.signups.decline(await pitch.press(game_id, players[1], office))
+    starts_at = (await pitch.row(game_id)).starts_at
+    assert starts_at is not None
+    pitch.clock.advance(seconds=(starts_at - pitch.clock.now()).total_seconds())
+    with pytest.raises(Refusal, match=Reason.GAME_STARTED):
         await pitch.services.booking.give_up(game_id, players[0].id)
 
 

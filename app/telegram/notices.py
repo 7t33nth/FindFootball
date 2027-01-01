@@ -7,6 +7,7 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from app import texts
+from app.domain.status import GameStatus
 from app.services.notices import Kind
 from app.services.outbox import Delivery, Mention
 from app.services.views import GameView, load_terms
@@ -56,7 +57,8 @@ def _text(delivery: Delivery) -> str:
                 [texts.FIELD_FOUND.format(when=when(view)), *_where_and_price(delivery)]
             )
         case Kind.FIELD_LOST:
-            return texts.FIELD_LOST
+            is_short = view.status is GameStatus.GATHERING
+            return texts.FIELD_LOST_SHORT if is_short else texts.FIELD_LOST
         case Kind.CONFIRM_SQUAD:
             return texts.CONFIRM_SQUAD.format(when=when(view))
         case Kind.BOOKING_OBJECTION:

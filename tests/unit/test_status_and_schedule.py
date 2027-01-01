@@ -32,6 +32,7 @@ ALLOWED: Final[set[tuple[GameStatus, GameStatus, Actor]]] = {
     (GameStatus.RECRUITING, GameStatus.CONFIRMED, Actor.BOT),
     (GameStatus.CONFIRMED, GameStatus.RECRUITING, Actor.BOT),
     (GameStatus.CONFIRMED, GameStatus.FIELD_SEARCH, Actor.BOOKER),
+    (GameStatus.RECRUITING, GameStatus.GATHERING, Actor.BOOKER),
     (GameStatus.RECRUITING, GameStatus.FINISHED, Actor.AUTHOR),
     (GameStatus.RECRUITING, GameStatus.FINISHED, Actor.BOT),
     (GameStatus.CONFIRMED, GameStatus.FINISHED, Actor.AUTHOR),

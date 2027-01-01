@@ -39,6 +39,7 @@ TRANSITIONS: dict[tuple[GameStatus, GameStatus], frozenset[Actor]] = {
     (_S.RECRUITING, _S.CONFIRMED): frozenset({_A.BOT}),
     (_S.CONFIRMED, _S.RECRUITING): frozenset({_A.BOT}),
     (_S.CONFIRMED, _S.FIELD_SEARCH): frozenset({_A.BOOKER}),
+    (_S.RECRUITING, _S.GATHERING): frozenset({_A.BOOKER}),
     (_S.RECRUITING, _S.FINISHED): frozenset({_A.AUTHOR, _A.BOT}),
     (_S.CONFIRMED, _S.FINISHED): frozenset({_A.AUTHOR, _A.BOT}),
     (_S.GATHERING, _S.CANCELLED): frozenset({_A.AUTHOR, _A.BOT}),

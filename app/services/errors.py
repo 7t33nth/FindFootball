@@ -32,7 +32,6 @@ class Reason(StrEnum):
     NOT_SEARCHING = "not_searching"
     BOOKING_TAKEN = "booking_taken"
     BOOKING_EXPIRED = "booking_expired"
-    BOOKING_NOT_NOW = "booking_not_now"
     NOT_BOOKER = "not_booker"
     GAME_STARTED = "game_started"
     GAME_NOT_STARTED = "game_not_started"
