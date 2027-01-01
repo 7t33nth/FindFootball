@@ -121,7 +121,7 @@ async def test_change_shows_old_and_new_and_reaches_every_chat(world: World) -> 
     await author.presses(author.dm, "Изменить")
     await author.presses(author.dm, "Место")
     await author.writes("Стадион")
-    await author.presses(author.dm, "Не указывать")
+    await author.presses(author.dm, "Пропустить")
     assert "Сохраняем?" in author.dm.text
     await author.presses(author.dm, "Изменить")
     await author.presses(author.dm, "Время")
@@ -309,6 +309,8 @@ async def test_card_shows_only_current_limits(world: World) -> None:
     author, office = world.person("Вася"), world.group("Офис")
     card = await world.new_game(author, office, minimum=2)
     await author.presses(author.dm, "Изменить")
+    rows = [[button.text for button in row] for row in author.dm.markup.inline_keyboard]
+    assert rows[0] == ["👥 Минимум", "👥 Максимум"]
     await author.presses(author.dm, "Максимум")
     await author.writes("3")
     assert "было: максимум не важен" in author.dm.text

@@ -96,7 +96,8 @@ def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboar
     for_squad = is_going or viewer_id is None
     rows = [
         *([[button(texts.CARD_BUTTON_BOOK, BOOK)]] if book and for_squad else []),
-        answers,
+        # «В лист ожидания» рядом с другой кнопкой на телефоне обрезается
+        *([[answer] for answer in answers] if view.is_full else [answers]),
         *(
             [
                 [

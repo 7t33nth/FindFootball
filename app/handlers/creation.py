@@ -282,8 +282,8 @@ async def _go_back(
 
 
 async def _show_menu(callback: CallbackQuery, state: FSMContext, menu: str) -> None:
-    """Список условий: «Добавить детали» или «Изменить»."""
-    data = await state.update_data(menu=menu)
+    """Список условий: «Детали» или «Изменить»."""
+    data = await state.update_data(shown_menu=menu)
     draft = Draft.from_dict(data["draft"])
     if menu == "details":
         await show(callback, texts.CHOOSE_DETAIL, terms_keyboard(details(draft)))
@@ -314,6 +314,11 @@ async def _ask(
     draft, question = Draft.from_dict(data["draft"]), data["queue"][0]
     await state.set_state(GameDialog.question)
     text = QUESTIONS[question].text(draft, clock.now())
+    answered = question in data.get("answered", [])
+    is_edit = "game_id" in data or bool(data.get("menu"))
+    current = QUESTIONS[question].shown(draft)
+    if current is not None and (answered or is_edit):
+        text += f"\n{texts.current_answer(current)}"
     await show(
         event,
         f"{problem}\n\n{text}" if problem else text,
@@ -321,8 +326,9 @@ async def _ask(
             question,
             draft,
             clock.now(),
-            answered=question in data.get("answered", []),
+            answered=answered,
             can_go_back=_can_go_back(data),
+            can_move_on=bool(data.get("history")) or not is_edit,
         ),
     )
 
@@ -426,7 +432,8 @@ async def term_button(
     if await state.get_state() != GameDialog.ready.state or callback_data.term not in QUESTIONS:
         await callback.answer(texts.OLD_QUESTION)
         return
-    await state.update_data(queue=[callback_data.term], history=[], answered=[])
+    menu = (await state.get_data()).get("shown_menu")
+    await state.update_data(queue=[callback_data.term], history=[], answered=[], menu=menu)
     await _ask(callback, state, clock)
 
 

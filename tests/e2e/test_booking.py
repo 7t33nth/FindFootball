@@ -76,7 +76,8 @@ async def test_booker_marks_the_field_on_the_map(world: World) -> None:
     for answer in ("Арена", "19:00", "15000"):
         await petya.writes(answer)
     await petya.presses(petya.dm, "Точка на карте")
-    await petya.presses(petya.dm, "Не указывать")
+    assert petya.dm.buttons == ["Назад"]
+    await petya.presses(petya.dm, "Назад")
     await petya.presses(petya.dm, "Точка на карте")
     await petya.writes("где-то там")
     assert "По этому карту не открыть" in petya.dm.text

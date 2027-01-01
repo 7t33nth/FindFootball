@@ -7,20 +7,21 @@ async def test_game_is_created_in_a_dialog_and_shown_in_the_chat(world: World) -
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     assert "Поле уже есть?" in vasya.dm.text
     await vasya.presses(vasya.dm, "Да, есть")
-    await vasya.presses(vasya.dm, "10")
-    await vasya.presses(vasya.dm, "12")
+    assert vasya.dm.buttons == ["Не важно", "Назад"]  # число пишут, а не выбирают
+    await vasya.writes("10")
+    await vasya.writes("12")
     assert vasya.dm.buttons == [
-        "Сегодня, 13 января",
-        "Завтра, 14 января",
-        "сб, 16 января",
-        "вс, 17 января",
+        "Сегодня",
+        "Завтра",
+        "сб, 16 янв",
+        "вс, 17 янв",
         "Назад",
     ]
     await vasya.writes("пт, 15 января")
     await vasya.presses(vasya.dm, "19:00")
 
     preview = vasya.dm
-    assert preview.buttons == ["Опубликовать", "Добавить детали", "Изменить", "Назад", "Отмена"]
+    assert preview.buttons == ["Опубликовать", "Детали", "Изменить", "Назад", "Отмена"]
     assert "пт, 15 января, 19:00" in preview.text
     await vasya.presses(preview, "Опубликовать")
 
@@ -54,7 +55,7 @@ async def test_author_marks_the_place_on_the_map(world: World) -> None:
     assert "Открыть на карте" not in card.buttons
 
     await vasya.presses(vasya.dm, "Изменить")
-    await vasya.presses(vasya.dm, "Точка на карте")
+    await vasya.presses(vasya.dm, "На карте")
     await vasya.writes("за школой")
     assert "По этому карту не открыть" in vasya.dm.text
     link = "https://2gis.kz/almaty/geo/70030076129543595"
@@ -133,7 +134,7 @@ async def test_dialog_survives_restart_and_expires_in_a_day(world: World) -> Non
     assert "Максимум" in vasya.dm.text
 
     world.clock.advance(hours=24)
-    assert "не актуален" in await vasya.presses(vasya.dm, "12")
+    assert "не актуален" in await vasya.presses(vasya.dm, "Не важно")
     await vasya.writes("12")
     assert "Не понял" in vasya.dm.text
 
@@ -164,8 +165,8 @@ async def test_preview_can_be_changed_or_dropped(world: World) -> None:
     await vasya.sends_callback(vasya.dm, "a:day:2027-01-15")
     await vasya.writes("19.00")
     await vasya.presses(vasya.dm, "Изменить")
-    await vasya.presses(vasya.dm, "Есть ли поле")
-    await vasya.presses(vasya.dm, "Нет, ещё ищем")
+    await vasya.presses(vasya.dm, "Поле")
+    await vasya.presses(vasya.dm, "Ещё ищем")
     await vasya.writes("с 20 до 23")
     assert "ищем поле" in vasya.dm.text
     assert "пт, 15 января, 20:00–23:00" in vasya.dm.text
@@ -192,7 +193,7 @@ async def test_gathering_needs_three_hours_before_the_window(world: World) -> No
     vasya, office = world.person("Вася"), world.group("Офис")
     await vasya.writes("/creategame", office)
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
-    await vasya.presses(vasya.dm, "Нет, ещё ищем")
+    await vasya.presses(vasya.dm, "Ещё ищем")
     for _ in range(2):
         await vasya.presses(vasya.dm, "Не важно")
     await vasya.sends_callback(vasya.dm, "a:day:2027-01-13")

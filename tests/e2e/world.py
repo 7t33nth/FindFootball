@@ -151,7 +151,7 @@ class World:
         """«Сбор»: поля ещё нет, известен только промежуток."""
         await author.writes("/creategame", group)
         await author.opens(self.telegram.last(group.id).url("Создать игру"))
-        await author.presses(author.dm, "Нет, ещё ищем")
+        await author.presses(author.dm, "Ещё ищем")
         await self._answer_main_questions(author, minimum, maximum, day, window)
         await self._publish(author, details)
         return self.telegram.last(group.id)
@@ -169,12 +169,12 @@ class World:
 
     async def _publish(self, author: Player, details: dict[str, str]) -> None:
         for term, value in details.items():
-            await author.presses(author.dm, "Добавить детали")
+            await author.presses(author.dm, "Детали")
             await author.sends_callback(author.dm, f"t:{term}")
             await author.writes(value)
             if term == "place":
                 # Следом бот спрашивает точку на карте
-                await author.presses(author.dm, "Не указывать")
+                await author.presses(author.dm, "Пропустить")
         await author.presses(author.dm, "Опубликовать")
 
     def message(self, chat: Chat, user: User | None, **fields: Any) -> Message:

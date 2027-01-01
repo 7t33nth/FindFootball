@@ -53,8 +53,9 @@ def short_day(value: date) -> str:
 
 
 def day_button(value: date, today: date) -> str:
+    """Коротко, чтобы две кнопки помещались в ряд: «Сегодня», «сб, 16 янв»."""
     near = {0: "Сегодня", 1: "Завтра"}.get((value - today).days)
-    return day(value) if near is None else f"{near}, {short_day(value)}"
+    return near or f"{WEEKDAYS[value.weekday()]}, {value.day} {MONTHS[value.month - 1][:3]}"
 
 
 def clock_time(moment: datetime) -> str:
@@ -128,9 +129,9 @@ CHAT_CHOSEN = "💬 Собираем игру в чате «{chat}»."
 
 ASK_FIELD = "🏟 Поле уже есть?"
 FIELD_YES = "✅ Да, есть"
-FIELD_NO = "🔎 Нет, ещё ищем"
-ASK_MIN = "👥 Минимум людей? Выбери или напиши число."
-ASK_MAX = "👥 Максимум людей? Выбери или напиши число."
+FIELD_NO = "🔎 Ещё ищем"
+ASK_MIN = "👥 Минимум людей? Напиши число."
+ASK_MAX = "👥 Максимум людей? Напиши число."
 DOES_NOT_MATTER = "🤷 Не важно"
 ASK_DAY = "🗓 В какой день? Выбери или напиши: «{example}», «суббота»."
 ASK_START = "🕖 Во сколько начало? Выбери или напиши: 19:30."
@@ -144,15 +145,17 @@ ASK_DISTRICT = "📍 В каком районе ищем поле?"
 ASK_FIELD_PRICE = "💰 Сколько тенге стоит всё поле? Например, 15000."
 ASK_APPROX_PRICE = "💰 Сколько тенге примерно с человека? Например, 2000."
 ASK_RULES = "📋 Что важно знать игрокам? Обувь, манишки, длина таймов."
-REMOVE_VALUE = "⏭ Не указывать"
+SKIP = "⏭ Пропустить"
+REMOVE_VALUE = "🗑 Убрать"
+KEEP_ANSWER = "➡️ Оставить"
 BACK = "⬅️ Назад"
 OTHER_DAY = "🗓 Другой день"
 
 
-def keep_answer(answer: str, limit: int) -> str:
-    """Кнопка, которая оставляет прежний ответ."""
+def current_answer(answer: str) -> str:
+    """Строка под вопросом, на который уже отвечали."""
     line = " ".join(answer.split())
-    return f"➡️ Оставить: {line if len(line) <= limit else line[: limit - 1] + '…'}"
+    return f"Сейчас: <b>{text(line if len(line) <= 100 else line[:99] + '…')}</b>"
 
 
 # Следом бот повторяет вопрос с примером, поэтому здесь только то, что не так
@@ -172,21 +175,21 @@ OLD_QUESTION = "⌛ Этот вопрос уже не актуален."
 PREVIEW = "👀 Так карточку увидят в чате. Публикуем?"
 PREVIEW_CHANGED = "👀 Так будет после изменений. Сохраняем?"
 PUBLISH = "🚀 Опубликовать"
-ADD_DETAILS = "➕ Добавить детали"
+ADD_DETAILS = "➕ Детали"
 CHANGE = "✏️ Изменить"
 CANCEL = "✖️ Отмена"
 SAVE = "💾 Сохранить"
 CHOOSE_TERM = "✏️ Что меняем?"
 CHOOSE_DETAIL = "➕ Что добавим?"
 TERM_BUTTONS = {
-    "has_field": "🏟 Есть ли поле",
+    "has_field": "🏟 Поле",
     "min_players": "👥 Минимум",
     "max_players": "👥 Максимум",
     "day": "🗓 День",
     "start": "🕖 Время",
     "end": "🏁 До скольки",
     "place": "📍 Место",
-    "map_point": "🗺 Точка на карте",
+    "map_point": "🗺 На карте",
     "field_price": "💰 Цена поля",
     "district": "📍 Район",
     "approx_price": "💰 С человека",
@@ -215,11 +218,11 @@ SEARCH_STARTED = "🔎 Ищем поле. Спрошу каждого, точн�
 CANCEL_ASK_REASON = "🚫 Почему отменяем игру {when}? Причину увидят все."
 CANCEL_WRITE_REASON = "Выбери или напиши свою."
 CANCEL_REASONS = {
-    "weather": "🌧 Плохая погода",
+    "weather": "🌧 Погода",
     "people": "👥 Мало людей",
     "field": "🏟 Нет поля",
 }
-CANCEL_NO_REASON = "🤐 Без причины"
+CANCEL_NO_REASON = "Без причины"  # со значком рядом с другой кнопкой не помещается
 CANCEL_QUESTION = "🚫 Отменить игру {when}? Напишу всем, кто записался."
 CANCEL_REASON = "💬 Причина: {reason}"
 CANCEL_YES = "🚫 Да, отменить"

@@ -159,7 +159,7 @@ async def read_map_point(message: Message, state: FSMContext) -> None:
     await _show_ready(message, state)
 
 
-async def skip_map_point(callback: CallbackQuery, state: FSMContext) -> None:
+async def remove_map_point(callback: CallbackQuery, state: FSMContext) -> None:
     if await state.get_state() != BookingDialog.map_point.state:
         await callback.answer(texts.OLD_QUESTION)
         return
@@ -206,22 +206,25 @@ async def _ask(
         "end": texts.ASK_END,
         "map_point": texts.ASK_MAP_POINT,
     }[step]
+    current = _current(data, step)
+    if current is not None:
+        text += f"\n{texts.current_answer(current)}"
     keyboard = step_keyboard(
         step,
-        kept=_kept(data, step),
+        # «До скольки» и точку открывают с экрана проверки: оставить ответ значит вернуться
+        can_keep=current is not None and BEFORE[step] != "ready",
         can_go_back=BEFORE[step] is not None,
-        can_skip=step == "map_point",
+        can_remove=current is not None and step == "map_point",
     )
     await show(event, f"{problem}\n\n{text}" if problem else text, keyboard)
 
 
-def _kept(data: dict[str, Any], step: str) -> str | None:
+def _current(data: dict[str, Any], step: str) -> str | None:
     """Ответ, который человек уже дал на этом шаге."""
     value = data.get(step)
-    if value is None or step in ("end", "map_point"):
-        # Эти вопросы открывают с экрана проверки, туда же ведёт и «Назад»
+    if value is None:
         return None
-    if step == "start":
+    if step in ("start", "end"):
         return f"{time.fromisoformat(value):%H:%M}"
     return texts.money(value) if step == "price" else str(value)
 
@@ -302,7 +305,7 @@ def create_router() -> Router:
     router.callback_query.register(save, BookingButton.filter(F.action == "save"))
     router.callback_query.register(ask_end, BookingButton.filter(F.action == "end"))
     router.callback_query.register(ask_map_point, BookingButton.filter(F.action == "point"))
-    router.callback_query.register(skip_map_point, BookingButton.filter(F.action == "no_point"))
+    router.callback_query.register(remove_map_point, BookingButton.filter(F.action == "no_point"))
     router.callback_query.register(step_button, StepButton.filter())
     router.message.register(
         continue_in_private,

@@ -28,8 +28,12 @@ async def test_author_walks_back_to_the_first_question_and_returns(world: World)
         assert question in vasya.dm.text
     assert "Назад" not in vasya.dm.buttons
 
-    for kept in ("✅ Да, есть", "10", "12", "пт, 15 января", "19:30"):
-        await vasya.presses(vasya.dm, f"Оставить: {kept}")
+    # «Да, есть» и так среди ответов, второй кнопки с тем же смыслом нет
+    assert vasya.dm.buttons == ["Да, есть", "Ещё ищем"]
+    await vasya.presses(vasya.dm, "Да, есть")
+    for kept in ("10", "12", "пт, 15 января", "19:30"):
+        assert vasya.dm.text.endswith(f"Сейчас: <b>{kept}</b>")
+        await vasya.presses(vasya.dm, "Оставить")
     assert "0 из 12, минимум 10" in vasya.dm.text
     assert "пт, 15 января, 19:30" in vasya.dm.text
 
@@ -58,14 +62,15 @@ async def test_other_kind_of_game_asks_the_time_again(world: World) -> None:
         await vasya.writes(answer)
     for _ in range(5):
         await back(vasya)
-    await vasya.presses(vasya.dm, "Нет, ещё ищем")
+    await vasya.presses(vasya.dm, "Ещё ищем")
     for _ in range(3):
         await vasya.presses(vasya.dm, "Оставить")
     assert "Когда удобно" in vasya.dm.text
-    await vasya.presses(vasya.dm, "19:00–22:00")
+    await vasya.presses(vasya.dm, "19–22")
     assert "19:00–22:00" in vasya.dm.text
     await back(vasya)
-    assert "Оставить: 19:00–22:00" in vasya.dm.buttons
+    assert "Сейчас: <b>19:00–22:00</b>" in vasya.dm.text
+    assert vasya.dm.buttons == ["18–21", "19–22", "20–23", "Другой день", "Назад"]
 
 
 async def test_back_from_a_detail_leads_to_the_list(world: World) -> None:
@@ -73,17 +78,33 @@ async def test_back_from_a_detail_leads_to_the_list(world: World) -> None:
     await vasya.presses(vasya.dm, "Да, есть")
     for answer in ("10", "12", "15 января", "19"):
         await vasya.writes(answer)
-    await vasya.presses(vasya.dm, "Добавить детали")
+    await vasya.presses(vasya.dm, "Детали")
     await vasya.presses(vasya.dm, "Место")
     await vasya.writes("Арена")
     assert "Где это на карте" in vasya.dm.text
+    assert vasya.dm.buttons == ["Пропустить", "Назад"]
     await back(vasya)
-    assert "Оставить: Арена" in vasya.dm.buttons
+    assert "Сейчас: <b>Арена</b>" in vasya.dm.text
+    assert vasya.dm.buttons == ["Убрать", "Назад"]  # «Оставить» привело бы туда же, куда «Назад»
     await back(vasya)
     assert "Что добавим?" in vasya.dm.text
     await back(vasya)
     assert "📍 Арена" in vasya.dm.text
     await vasya.presses(vasya.dm, "Опубликовать")
+
+
+async def test_empty_detail_has_one_way_out(world: World) -> None:
+    vasya = await start_dialog(world)
+    await vasya.presses(vasya.dm, "Да, есть")
+    for answer in ("10", "12", "15 января", "19"):
+        await vasya.writes(answer)
+    for detail in ("Место", "Цена поля", "Правила"):
+        await vasya.presses(vasya.dm, "Детали")
+        await vasya.presses(vasya.dm, detail)
+        assert vasya.dm.buttons == ["Назад"]
+        await back(vasya)
+        await back(vasya)
+    assert "0 из 12, минимум 10" in vasya.dm.text
 
 
 async def test_wrong_time_does_not_trap_the_author(world: World) -> None:
@@ -155,9 +176,9 @@ async def test_booker_walks_back(world: World) -> None:
     for question, kept in (("стоит всё поле", "15 000 ₸"), ("Во сколько", "19:30")):
         await back(petya)
         assert question in petya.dm.text
-        assert f"Оставить: {kept}" in petya.dm.buttons
+        assert f"Сейчас: <b>{kept}</b>" in petya.dm.text
     await back(petya)
-    await petya.presses(petya.dm, "Оставить: Арена")
+    await petya.presses(petya.dm, "Оставить")
     assert "Открыть на карте" in petya.dm.buttons
 
     # Другое место: остальные ответы на месте, а точка прежнего ему не подходит

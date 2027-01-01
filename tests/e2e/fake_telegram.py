@@ -215,12 +215,33 @@ class FakeSession(BaseSession):
         self.failures.clear()
 
 
+# Сколько места на телефоне у подписи, когда в ряду одна, две или три кнопки. Единица: точка
+# экрана шириной 1080, измерено по самой узкой плитке под коротким вопросом
+_LABEL_WIDTH = {1: 720, 2: 330, 3: 198}
+
+
+def label_width(text: str) -> int:
+    """Примерная ширина подписи шрифтом Telegram на Android."""
+    return sum(
+        34 if char in "мшщжюфыМШЩЖЮФЫ"
+        else 12 if char in " .,:–-!"
+        else 30 if char.isupper()
+        else 25 if char.isalnum()
+        else 0 if char in "\ufe0f\u200d"
+        else 52
+        for char in text
+    )  # fmt: skip
+
+
 def _check_buttons(markup: Any) -> None:
-    """Ограничения Telegram, из-за которых он отклонил бы всё сообщение."""
+    """То, из-за чего Telegram отклонил бы сообщение, и подписи, которые он обрежет."""
     if not isinstance(markup, InlineKeyboardMarkup):
         return
     buttons = [button for row in markup.inline_keyboard for button in row]
     assert len(buttons) <= 100, "слишком много кнопок"
+    for row in markup.inline_keyboard:
+        for button in row if len(row) > 1 else []:
+            assert label_width(button.text) <= _LABEL_WIDTH[len(row)], f"обрежется: {button.text}"
     for button in buttons:
         assert button.text, "у кнопки нет подписи"
         assert len((button.callback_data or "").encode()) <= 64, "callback_data длиннее 64 байт"

@@ -9,7 +9,6 @@ from app.services.views import GameView
 from app.telegram.card import GiveUpButton, map_button, wanted
 
 NAMES_SHOWN = 30
-KEPT_SHOWN = 30  # символов прежнего ответа на кнопке
 
 
 class BookingButton(CallbackData, prefix="f"):
@@ -67,22 +66,22 @@ def booking_keyboard(game_id: int) -> InlineKeyboardMarkup:
 
 
 def step_keyboard(
-    step: str, *, kept: str | None, can_go_back: bool, can_skip: bool = False
+    step: str, *, can_keep: bool, can_go_back: bool, can_remove: bool
 ) -> InlineKeyboardMarkup:
-    """Кнопки под вопросом. К вопросу вернулись: прежний ответ можно оставить."""
+    """Кнопки под вопросом. К вопросу вернулись: прежний ответ можно оставить или убрать."""
 
     def button(text: str, *, keep: bool) -> InlineKeyboardButton:
         return InlineKeyboardButton(
             text=text, callback_data=StepButton(step=step, keep=keep).pack()
         )
 
-    skip = BookingButton(action="no_point").pack()
+    remove = BookingButton(action="no_point").pack()
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            *([[button(texts.keep_answer(kept, KEPT_SHOWN), keep=True)]] if kept else []),
+            *([[button(texts.KEEP_ANSWER, keep=True)]] if can_keep else []),
             *(
-                [[InlineKeyboardButton(text=texts.REMOVE_VALUE, callback_data=skip)]]
-                if can_skip
+                [[InlineKeyboardButton(text=texts.REMOVE_VALUE, callback_data=remove)]]
+                if can_remove
                 else []
             ),
             *([[button(texts.BACK, keep=False)]] if can_go_back else []),
@@ -102,9 +101,9 @@ def ready_keyboard(game_id: int, map_point: str | None) -> InlineKeyboardMarkup:
             [
                 InlineKeyboardButton(
                     text=texts.BACK, callback_data=StepButton(step="ready", keep=False).pack()
-                ),
-                _give_up(game_id),
+                )
             ],
+            [_give_up(game_id)],
         ]
     )
 

@@ -86,7 +86,7 @@ async def ask_delete(message: Message) -> None:
     await message.answer(
         texts.DELETE_QUESTION,
         reply_markup=InlineKeyboardMarkup(
-            inline_keyboard=[[button(texts.DELETE_YES, True), button(texts.DELETE_NO, False)]]
+            inline_keyboard=[[button(texts.DELETE_YES, True)], [button(texts.DELETE_NO, False)]]
         ),
     )
 

@@ -103,7 +103,7 @@ def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
         case Kind.BOOKING_OBJECTION:
             return _row(_action(view, texts.BOOKING_OBJECT, OBJECT))
         case Kind.DEADLINE:
-            return _row(
+            return _column(
                 _manage(view, texts.DEADLINE_OTHER_DAY, "day"),
                 _manage(view, texts.MANAGE_CANCEL, "cancel"),
             )
@@ -122,7 +122,7 @@ def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
         case Kind.SHORTAGE_INVITE:
             return _row(_manage(view, texts.SHORTAGE_INVITE_BUTTON, "invite"))
         case Kind.SHORTAGE_NOTICE:
-            return _row(
+            return _column(
                 _manage(view, texts.SHORTAGE_INVITE_BUTTON, "invite"),
                 _manage(view, texts.MANAGE_CANCEL, "cancel"),
             )
@@ -204,3 +204,8 @@ def _button(text: str, data: CallbackData) -> InlineKeyboardButton:
 
 def _row(*buttons: InlineKeyboardButton) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[list(buttons)])
+
+
+def _column(*buttons: InlineKeyboardButton) -> InlineKeyboardMarkup:
+    """По одной в ряд: длинные подписи рядом на телефоне обрезаются."""
+    return InlineKeyboardMarkup(inline_keyboard=[[button] for button in buttons])

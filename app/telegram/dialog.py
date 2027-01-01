@@ -26,10 +26,8 @@ NOTHING = "-"  # «не имеет значения» или «не указыв
 OTHER_DAY = "day"  # вместо времени: сначала выбрать другой день
 STEP_BACK = "back"  # вместо ответа: вернуться к прошлому шагу
 KEEP = "keep"  # вместо ответа: оставить тот, что уже был
-KEPT_SHOWN = 30  # символов прежнего ответа на кнопке
 
-PLAYERS_CHOICE = (8, 10, 12, 14, 16)
-START_CHOICE = (18, 19, 20, 21, 22)
+START_CHOICE = (19, 20, 21)
 WINDOW_CHOICE = ((18, 21), (19, 22), (20, 23))
 
 
@@ -50,6 +48,7 @@ class Question:
     buttons: Callable[[Draft, datetime], list[list[tuple[str, str]]]]
     read: Callable[[Draft, str, datetime], Draft]
     shown: Callable[[Draft], str | None]  # уже данный ответ
+    nothing: str = ""  # кнопка «без ответа». Пусто, если ответ обязателен
 
 
 def _optional(draft: Draft, term: str, answer: str, parse: Callable[[str], Any], bad: str) -> Draft:
@@ -157,9 +156,8 @@ def _field_buttons(_: Draft, __: datetime) -> list[list[tuple[str, str]]]:
     return [[(texts.FIELD_YES, "yes"), (texts.FIELD_NO, "no")]]
 
 
-def _players_buttons(_: Draft, __: datetime) -> list[list[tuple[str, str]]]:
-    numbers = [(str(number), str(number)) for number in PLAYERS_CHOICE]
-    return [numbers, [(texts.DOES_NOT_MATTER, NOTHING)]]
+def _no_buttons(_: Draft, __: datetime) -> list[list[tuple[str, str]]]:
+    return []
 
 
 def _day_buttons(_: Draft, now: datetime) -> list[list[tuple[str, str]]]:
@@ -172,12 +170,8 @@ def _start_buttons(draft: Draft, _: datetime) -> list[list[tuple[str, str]]]:
     if draft.has_field:
         choice = [(f"{hour}:00", str(hour)) for hour in START_CHOICE]
     else:
-        choice = [(f"{start}:00–{end}:00", f"{start}-{end}") for start, end in WINDOW_CHOICE]
+        choice = [(f"{start}–{end}", f"{start}-{end}") for start, end in WINDOW_CHOICE]
     return [choice, [(texts.OTHER_DAY, OTHER_DAY)]]
-
-
-def _skip_button(_: Draft, __: datetime) -> list[list[tuple[str, str]]]:
-    return [[(texts.REMOVE_VALUE, NOTHING)]]
 
 
 def _shown_players(value: int | None) -> str:
@@ -212,15 +206,17 @@ QUESTIONS: dict[str, Question] = {
     ),
     "min_players": Question(
         _always(texts.ASK_MIN),
-        _players_buttons,
+        _no_buttons,
         _read_min,
         lambda draft: _shown_players(draft.min_players),
+        texts.DOES_NOT_MATTER,
     ),
     "max_players": Question(
         _always(texts.ASK_MAX),
-        _players_buttons,
+        _no_buttons,
         _read_max,
         lambda draft: None if _limits_conflict(draft) else _shown_players(draft.max_players),
+        texts.DOES_NOT_MATTER,
     ),
     "day": Question(_ask_day, _day_buttons, _read_day, _shown("day", texts.day)),
     "start": Question(
@@ -230,35 +226,45 @@ QUESTIONS: dict[str, Question] = {
         _shown_start,
     ),
     "end": Question(
-        _always(texts.ASK_END), _skip_button, _read_end, _shown("end", lambda end: f"{end:%H:%M}")
+        _always(texts.ASK_END),
+        _no_buttons,
+        _read_end,
+        _shown("end", lambda end: f"{end:%H:%M}"),
+        texts.SKIP,
     ),
-    "place": Question(_always(texts.ASK_PLACE), _skip_button, _read_place, _shown("place")),
+    "place": Question(
+        _always(texts.ASK_PLACE), _no_buttons, _read_place, _shown("place"), texts.SKIP
+    ),
     "map_point": Question(
-        _always(texts.ASK_MAP_POINT), _skip_button, _read_map_point, _shown("map_point")
+        _always(texts.ASK_MAP_POINT), _no_buttons, _read_map_point, _shown("map_point"), texts.SKIP
     ),
     "district": Question(
         _always(texts.ASK_DISTRICT),
-        _skip_button,
+        _no_buttons,
         _read_text("district", config.MAX_PLACE_LENGTH),
         _shown("district"),
+        texts.SKIP,
     ),
     "field_price": Question(
         _always(texts.ASK_FIELD_PRICE),
-        _skip_button,
+        _no_buttons,
         _read_price("field_price"),
         _shown("field_price", texts.money),
+        texts.SKIP,
     ),
     "approx_price": Question(
         _always(texts.ASK_APPROX_PRICE),
-        _skip_button,
+        _no_buttons,
         _read_price("approx_price"),
         _shown("approx_price", texts.money),
+        texts.SKIP,
     ),
     "rules": Question(
         _always(texts.ASK_RULES),
-        _skip_button,
+        _no_buttons,
         _read_text("rules", config.MAX_RULES_LENGTH),
         _shown("rules"),
+        texts.SKIP,
     ),
 }
 
@@ -266,7 +272,7 @@ FIRST_QUESTIONS = ["has_field", "min_players", "max_players", "day", "start"]
 
 
 def details(draft: Draft) -> list[str]:
-    """Необязательные условия: их предлагает кнопка «Добавить детали»."""
+    """Необязательные условия: их предлагает кнопка «Детали»."""
     if draft.has_field:
         return ["place", "map_point", "field_price", "end", "rules"]
     return ["district", "approx_price"]
@@ -319,16 +325,17 @@ def draft_keyboard(
 
 
 def terms_keyboard(terms: list[str]) -> InlineKeyboardMarkup:
-    """Список условий на выбор, по два в ряд."""
+    """Список условий на выбор, по два в ряд: минимум рядом с максимумом, день со временем."""
     buttons = [
         InlineKeyboardButton(
             text=texts.TERM_BUTTONS[term], callback_data=TermButton(term=term).pack()
         )
         for term in terms
     ]
-    rows = [buttons[index : index + 2] for index in range(0, len(buttons), 2)]
+    single = [buttons.pop(0)] if "has_field" in terms else []
+    rows = [single, *(buttons[index : index + 2] for index in range(0, len(buttons), 2))]
     back = InlineKeyboardButton(text=texts.BACK, callback_data=DraftButton(action="show").pack())
-    return InlineKeyboardMarkup(inline_keyboard=[*rows, [back]])
+    return InlineKeyboardMarkup(inline_keyboard=[*filter(None, rows), [back]])
 
 
 def follow_ups(question: str, draft: Draft) -> list[str]:
@@ -340,14 +347,27 @@ def follow_ups(question: str, draft: Draft) -> list[str]:
 
 
 def question_keyboard(
-    name: str, draft: Draft, now: datetime, *, answered: bool, can_go_back: bool
+    name: str, draft: Draft, now: datetime, *, answered: bool, can_go_back: bool, can_move_on: bool
 ) -> InlineKeyboardMarkup:
-    """Готовые ответы. К вопросу вернулись: прежний ответ можно оставить одной кнопкой."""
+    """Готовые ответы и служебные кнопки. Двух кнопок с одинаковым итогом не бывает.
+
+    `can_move_on`: дальше ждёт следующий шаг. Иначе вопрос открыли из списка условий, и не
+    отвечать на него значит вернуться: для этого есть «Назад».
+    """
     question = QUESTIONS[name]
     rows = question.buttons(draft, now)
-    kept = question.shown(draft) if answered else None
-    if kept is not None:
-        rows = [*rows, [(texts.keep_answer(kept, KEPT_SHOWN), KEEP)]]
+    has_value = getattr(draft, name) is not None
+    if question.nothing and (has_value or can_move_on):
+        is_removal = has_value and question.nothing == texts.SKIP
+        rows = [*rows, [(texts.REMOVE_VALUE if is_removal else question.nothing, NOTHING)]]
+    options = [value for row in rows for _, value in row]
+    if (
+        answered
+        and can_move_on
+        and question.shown(draft) is not None
+        and not any(_changes_nothing(question, draft, value, now) for value in options)
+    ):
+        rows = [*rows, [(texts.KEEP_ANSWER, KEEP)]]
     if can_go_back:
         rows = [*rows, [(texts.BACK, STEP_BACK)]]
     return InlineKeyboardMarkup(
@@ -361,3 +381,11 @@ def question_keyboard(
             for row in rows
         ]
     )
+
+
+def _changes_nothing(question: Question, draft: Draft, value: str, now: datetime) -> bool:
+    """Прежний ответ уже есть среди готовых."""
+    try:
+        return question.read(draft, value, now) == draft
+    except BadAnswer:
+        return False

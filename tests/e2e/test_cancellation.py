@@ -31,8 +31,8 @@ async def test_everyone_sees_the_reason_the_author_wrote(world: World) -> None:
 
 async def test_reason_can_be_chosen_or_skipped(world: World) -> None:
     author, petya, _, card = await prepare(world)
-    await author.presses(author.dm, "Плохая погода")
-    assert "Плохая погода" in author.dm.text
+    await author.presses(author.dm, "Погода")
+    assert "Погода" in author.dm.text
     await author.presses(author.dm, "Назад")
     await author.presses(author.dm, "Без причины")
     assert "погода" not in author.dm.text
