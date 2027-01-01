@@ -26,7 +26,7 @@ async def test_reminder_survives_a_restart_and_comes_once(world: World) -> None:
     assert "Поле: 9 000 ₸, сейчас по 9 000 ₸ с человека" in petya.dm.text
     assert await petya.presses(petya.dm, "Буду") == "Отлично, ждём тебя!"
     await petya.presses(petya.dm, "Не смогу")
-    assert "Петя" not in card.text
+    assert "Отказались:\n• Петя" in card.text
 
 
 async def test_players_who_never_wrote_to_the_bot_are_reminded_together(world: World) -> None:

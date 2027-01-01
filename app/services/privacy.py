@@ -70,7 +70,7 @@ async def _leave_game(session: AsyncSession, game: Game, user_id: int, now: date
     roster = await load_roster(session, game)
     signup = roster.of(user_id)
     if signup is not None and signup.status is not SignupStatus.DECLINED:
-        free_seat(signup, now)
+        free_seat(signup)
         log_event(session, game, "declined", now, user_id)
         await session.flush()
     if game.author_id == user_id:

@@ -52,6 +52,7 @@ class GameView:
     booking_expires_at: datetime | None
     squad: tuple[PlayerView, ...]
     queue: tuple[PlayerView, ...]
+    declined: tuple[PlayerView, ...]
 
     @property
     def people(self) -> int:
@@ -109,6 +110,7 @@ def preview(terms: Terms) -> GameView:
         booking_expires_at=None,
         squad=(),
         queue=(),
+        declined=(),
         **{field.name: getattr(terms, field.name) for field in fields(terms)},
     )
 
@@ -118,12 +120,14 @@ async def build_view(session: AsyncSession, game: Game) -> GameView:
         await session.execute(
             select(Signup, User)
             .join(User, User.id == Signup.user_id)
-            .where(Signup.game_id == game.id, Signup.status != SignupStatus.DECLINED)
-            .order_by(Signup.queue_position, Signup.joined_at, Signup.id)
+            .where(
+                Signup.game_id == game.id,
+                (Signup.status != SignupStatus.DECLINED) | Signup.declined_at.is_not(None),
+            )
+            .order_by(Signup.queue_position, Signup.declined_at, Signup.joined_at, Signup.id)
         )
     ).all()
-    squad: list[PlayerView] = []
-    queue: list[PlayerView] = []
+    people: dict[SignupStatus, list[PlayerView]] = {status: [] for status in SignupStatus}
     for signup, user in rows:
         player = PlayerView(
             signup_id=signup.id,
@@ -133,7 +137,7 @@ async def build_view(session: AsyncSession, game: Game) -> GameView:
             unanswered=awaits_answer(game, signup),
             late=_comes_late(game, signup),
         )
-        (squad if signup.status is SignupStatus.GOING else queue).append(player)
+        people[signup.status].append(player)
     return GameView(
         id=game.id,
         code=game.public_code,
@@ -158,8 +162,9 @@ async def build_view(session: AsyncSession, game: Game) -> GameView:
         confirm_deadline=game.confirm_deadline,
         booker_id=game.booker_id,
         booking_expires_at=game.booking_expires_at,
-        squad=tuple(squad),
-        queue=tuple(queue),
+        squad=tuple(people[SignupStatus.GOING]),
+        queue=tuple(people[SignupStatus.WAITING]),
+        declined=tuple(people[SignupStatus.DECLINED]),
     )
 
 

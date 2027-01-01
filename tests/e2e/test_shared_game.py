@@ -185,17 +185,38 @@ async def test_long_squad_fits_into_one_message(world: World) -> None:
     author, office = world.person("Вася"), world.group("Офис")
     card = await world.new_game(author, office)
     world.background = False
-    for number in range(150):
-        await world.person(f"Игрок с длинным именем номер {number}").presses(card, "Иду")
+    for number in range(210):
+        answer = "Иду" if number < 150 else "Не смогу"
+        await world.person(f"Игрок с длинным именем номер {number}").presses(card, answer)
     await world.settle()
     assert "150 идут" in card.text
-    assert re.search(r"\nи ещё \d+$", card.text)
+    going, declined = card.text.split("Отказались")
+    assert going.count("\n") > 60
+    assert declined.count("•") > 10
+    for people in (going, declined):
+        assert re.search(r"\nи ещё \d+$", people.rstrip())
 
     # Предпросмотр изменений стоит над такой же длинной карточкой
     await author.presses(author.dm, "Изменить")
     await author.presses(author.dm, "Правила")
     await author.writes("п" * 500)
     assert author.dm.text.startswith("Так карточка будет выглядеть")
+
+
+async def test_declined_are_listed_below_the_squad(world: World) -> None:
+    author, petya, kolya, zoya = (world.person(name) for name in ("Вася", "Петя", "Коля", "Зоя"))
+    card = await world.new_game(author, world.group("Офис"), maximum=1)
+    await petya.presses(card, "Иду")
+    await kolya.presses(card, "В лист ожидания")
+    await zoya.presses(card, "Не смогу")
+    assert card.text.endswith("1. Петя\n\nЛист ожидания:\n1. Коля\n\nОтказались:\n• Зоя")
+    world.clock.advance(minutes=1)
+    await petya.presses(card, "Не смогу")
+    assert card.text.endswith("1. Коля\n\nОтказались:\n• Зоя\n• Петя")
+    world.clock.advance(minutes=1)
+    await kolya.presses(card, "Не смогу")
+    await zoya.presses(card, "Иду")
+    assert card.text.endswith("1. Зоя\n\nОтказались:\n• Петя\n• Коля")
 
 
 async def test_ordinary_presses_send_no_messages(world: World) -> None:
@@ -220,12 +241,14 @@ async def test_same_card_is_not_an_error(world: World) -> None:
     """Правка без изменений: Telegram отвечает «message is not modified»."""
     author, petya, office = world.person("Вася"), world.person("Петя"), world.group("Офис")
     card = await world.new_game(author, office)
-    world.background = False
     await petya.presses(card, "Иду")
-    await petya.presses(card, "Не смогу")
+    edits = card.edits
+    world.background = False
+    await petya.presses(card, "+1")
+    await petya.presses(card, "−1")
     await world.settle()
     assert await world.app.services.cards.outdated() == []
-    assert card.edits == 0
+    assert card.edits == edits
 
 
 async def test_deleted_card_does_not_stop_the_others(world: World) -> None:

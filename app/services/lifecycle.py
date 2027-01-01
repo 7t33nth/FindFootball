@@ -161,11 +161,12 @@ async def take_seat(session: AsyncSession, game: Game, signup: Signup, now: date
     await plan_reminders(session, game, [signup.user_id], now)
 
 
-def free_seat(signup: Signup, now: datetime) -> None:
+def free_seat(signup: Signup, declined_at: datetime | None = None) -> None:
+    """Освобождает место. `declined_at` есть, только если человек отказался сам."""
     signup.status = SignupStatus.DECLINED
     signup.queue_position = None
     signup.guests = 0
-    signup.declined_at = now
+    signup.declined_at = declined_at
 
 
 def release_booking(game: Game) -> None:

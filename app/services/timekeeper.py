@@ -138,7 +138,7 @@ async def release_unanswered(session: AsyncSession, game: Game, now: datetime) -
     roster = await load_roster(session, game)
     for signup in roster.going:
         if awaits_answer(game, signup):
-            free_seat(signup, now)
+            free_seat(signup)
             log_event(session, game, "seat_lost", now, signup.user_id)
             await withdraw(session, game.id, kinds=SEAT_KINDS, user_id=signup.user_id)
             await notify(session, game, Kind.SEAT_LOST, now, user_id=signup.user_id)

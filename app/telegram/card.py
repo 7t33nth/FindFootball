@@ -51,14 +51,21 @@ def card_text(view: GameView, above: str = "") -> str:
         head = f"{above}\n\n{head}"
     squad = [_player(number, player) for number, player in enumerate(view.squad, start=1)]
     queue = [_player(number, player) for number, player in enumerate(view.queue, start=1)]
-    queue_title = f"\n\n{texts.CARD_QUEUE}:\n" if queue else ""
+    declined = [f"• {texts.name(player.name)}" for player in view.declined]
+    titles = [
+        f"\n\n{title}:\n" if people else ""
+        for title, people in ((texts.CARD_QUEUE, queue), (texts.CARD_DECLINED, declined))
+    ]
 
-    budget = config.MESSAGE_LIMIT - length(head) - length(queue_title) - 1
+    # Состав важнее всего: остальным спискам гарантирована только небольшая часть сообщения
+    budget = config.MESSAGE_LIMIT - length(head) - sum(length(title) for title in titles) - 1
     queue_size = min(length("\n".join(queue)), budget // 3)
-    squad_text = fit(squad, budget - queue_size)
-    queue_text = fit(queue, budget - length(squad_text))
+    declined_size = min(length("\n".join(declined)), budget // 6)
+    squad_text = fit(squad, budget - queue_size - declined_size)
+    queue_text = fit(queue, budget - length(squad_text) - declined_size)
+    declined_text = fit(declined, budget - length(squad_text) - length(queue_text))
     body = f"{head}\n{squad_text}" if squad else head
-    return f"{body}{queue_title}{queue_text}"
+    return f"{body}{titles[0]}{queue_text}{titles[1]}{declined_text}"
 
 
 def card_keyboard(view: GameView, viewer_id: int | None = None) -> InlineKeyboardMarkup | None:

@@ -209,6 +209,7 @@ class Signup(Base):
     confirmed_version: Mapped[int] = mapped_column(server_default=text("0"), default=0)
     # Когда занял место в составе
     joined_at: Mapped[datetime | None]
+    # Когда сам отказался. Пусто, если место освободил бот: такие в «Отказались» не попадают
     declined_at: Mapped[datetime | None]
 
 
