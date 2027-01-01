@@ -142,7 +142,7 @@ async def test_silent_players_lose_seats_to_the_queue(pitch: Field) -> None:
     going = {signup.user_id for signup in await pitch.signups(game_id, SignupStatus.GOING)}
     assert going == {agreed.id, waiting.id}
     (lost,) = await pitch.signups(game_id, SignupStatus.DECLINED)
-    assert (lost.user_id, lost.joined_at) == (silent.id, None)
+    assert lost.user_id == silent.id
     assert sorted(await deliver(pitch)) == [
         (Kind.PROMOTED, waiting.telegram_id),
         (Kind.SEAT_LOST, silent.telegram_id),

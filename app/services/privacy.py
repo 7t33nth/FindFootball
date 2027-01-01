@@ -18,8 +18,7 @@ from app.db.models import (
 )
 from app.db.session import Sessions
 from app.domain.clock import Clock
-from app.domain.status import ACTIVE_STATUSES, Actor, GameStatus
-from app.services.attendance import close_without_absences
+from app.domain.status import ACTIVE_STATUSES, Actor
 from app.services.games import cancel_game
 from app.services.lifecycle import (
     free_seat,
@@ -65,19 +64,13 @@ async def _games_of(session: AsyncSession, user_id: int) -> list[int]:
 
 async def _leave_game(session: AsyncSession, game: Game, user_id: int, now: datetime) -> None:
     if game.status not in ACTIVE_STATUSES:
-        if (
-            game.author_id == user_id
-            and game.status is GameStatus.FINISHED
-            and game.attendance_closed_at is None
-        ):
-            await close_without_absences(session, game, now)
         # Имя пропадёт и с карточек прошедших игр
         await touch_cards(session, game)
         return
     roster = await load_roster(session, game)
     signup = roster.of(user_id)
     if signup is not None and signup.status is not SignupStatus.DECLINED:
-        free_seat(signup, now, blameless=True)
+        free_seat(signup, now)
         log_event(session, game, "declined", now, user_id)
         await session.flush()
     if game.author_id == user_id:

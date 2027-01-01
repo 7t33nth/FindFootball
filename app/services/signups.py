@@ -209,8 +209,8 @@ def _own_signup(opened: _Opened, user_id: int) -> Signup:
         )
         opened.session.add(opened.own)
         opened.roster.add(opened.own)
-    elif opened.own.status is SignupStatus.DECLINED and opened.own.joined_at is None:
-        # Раньше только отказывался, поэтому своим считается чат, из которого записался сейчас
+    elif opened.own.status is SignupStatus.DECLINED:
+        # Своим считается чат, из которого человек записался в последний раз
         opened.own.source_chat_id = opened.source_chat_id
     return opened.own
 

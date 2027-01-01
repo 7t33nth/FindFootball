@@ -52,7 +52,6 @@ async def test_demo_sends_nothing_and_is_not_counted(pitch: Field) -> None:
     async with pitch.sessions() as session:
         pending = select(Notification.id).where(Notification.status == NoticeStatus.PENDING)
         assert (await session.scalars(pending)).all() == []
-    assert await pitch.services.stats.everywhere() == []
     assert await collect(pitch.sessions, owner_telegram_id=1) == before
 
 

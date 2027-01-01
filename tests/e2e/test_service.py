@@ -1,4 +1,3 @@
-import pytest
 from aiogram.types import BotCommandScopeAllGroupChats, BotCommandScopeAllPrivateChats
 from sqlalchemy import select
 
@@ -12,8 +11,8 @@ async def test_commands_are_registered_for_private_and_groups(world: World) -> N
     scopes = {type(call.scope): call.commands for call in world.telegram.calls}  # type: ignore[attr-defined]
     private = {command.command for command in scopes[BotCommandScopeAllPrivateChats]}
     group = {command.command for command in scopes[BotCommandScopeAllGroupChats]}
-    assert {"game", "games", "stats", "globalstats", "reminders", "privacy", "delete_me"} < private
-    assert {"game", "stats", "globalstats"} < group
+    assert {"game", "games", "reminders", "privacy", "delete_me"} < private
+    assert {"game", "games"} < group
     assert "delete_me" not in group
 
 
@@ -133,38 +132,7 @@ async def test_past_games_stay_without_a_name(world: World) -> None:
     card = await world.new_game(author, office)
     await petya.presses(card, "Иду")
     await world.wait(days=3)
-    await author.presses(author.dm, "Готово")
     await petya.writes("/delete_me")
     await petya.presses(petya.dm, "Да, удалить")
 
     assert "1. Удалённый игрок" in card.text
-    await author.writes("/stats", office)
-    assert "нет ни одной" in world.telegram.last(office.id).text
-    # Тот же человек вернулся: для бота это уже другой игрок
-    await petya.writes("/stats")
-    assert "нет ни одной" in petya.dm.text
-
-
-@pytest.mark.parametrize("command", ["/start", "/privacy"])
-async def test_shared_list_is_announced(world: World, command: str) -> None:
-    petya = world.person("Петя")
-    await petya.writes(command)
-    assert "/globalstats" in petya.dm.text
-    assert "Скрыть меня" in petya.dm.text
-
-
-async def test_unread_attendance_question_comes_to_the_chat(world: World) -> None:
-    """Личка автора закрыта: вопрос приходит в чат, но отвечает на него только автор."""
-    author, petya = world.person("Вася"), world.person("Петя")
-    office = world.group("Офис")
-    card = await world.new_game(author, office)
-    await petya.presses(card, "Иду")
-    await author.moves_bot(None, present=False)
-    world.clock.advance(days=3)
-    await world.tick()
-    question = world.telegram.last(office.id)
-    assert "Кто был на игре" in question.text
-    assert "только" in (await petya.presses(question, "Петя")).lower()
-    assert question.buttons[0] == "✓ Петя"
-    await author.presses(question, "Петя")
-    assert question.buttons[0] == "✗ Петя"

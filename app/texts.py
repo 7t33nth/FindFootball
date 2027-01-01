@@ -9,7 +9,6 @@ from app.domain.schedule import to_local
 from app.domain.status import GameStatus
 from app.services.errors import Reason
 from app.services.signups import Outcome, Reply
-from app.services.stats import StatsLine
 
 WEEKDAYS = ("пн", "вт", "ср", "чт", "пт", "сб", "вс")
 MONTHS = (
@@ -81,8 +80,7 @@ START = (
     "записаться можно одним нажатием.\n\n"
     "Добавь меня в свой чат и напиши там /game@{username}. "
     "Или создай игру прямо здесь: /game.\n\n"
-    "Список /globalstats общий для всех чатов с ботом. Не хочешь в нём быть: "
-    "открой его и нажми «Скрыть меня». Какие данные я храню: /privacy."
+    "Какие данные я храню: /privacy."
 )
 GREETING = (
     "⚽ Привет! Я собираю людей на футбол, в том числе из соседних чатов.\n\n"
@@ -92,20 +90,15 @@ HELP = (
     "Что я умею:\n"
     "/game: собрать игру\n"
     "/games: мои ближайшие игры\n"
-    "/stats: кто и как часто приходит\n"
-    "/globalstats: то же по всем чатам\n"
     "/reminders: включить или выключить напоминания\n"
     "/privacy: какие данные я храню\n"
     "/delete_me: удалить мои данные\n\n"
     "В группе пиши команды с моим именем, например /game@{username}: так они точно дойдут."
 )
 PRIVACY = (
-    "Что я храню: твой Telegram ID, имя, username, записи на игры и отметки о явке. "
+    "Что я храню: твой Telegram ID, имя, username и записи на игры. "
     "Сообщения из чатов не сохраняю.\n\n"
-    "Твоё имя видят люди из всех чатов, где есть карточка игры. "
-    "В /stats чата попадают только те, кто записывался через этот чат. "
-    "Список /globalstats общий для всех чатов с ботом, из него можно выйти: "
-    "открой его и нажми «Скрыть меня».\n\n"
+    "Твоё имя видят люди из всех чатов, где есть карточка игры.\n\n"
     "Удалить свои данные: /delete_me."
 )
 DELETE_QUESTION = (
@@ -124,8 +117,6 @@ GAMES_EMPTY = "Ближайших игр нет. Собрать новую: /gam
 COMMANDS_PRIVATE = {
     "game": "Собрать игру",
     "games": "Мои ближайшие игры",
-    "stats": "Моя явка",
-    "globalstats": "Явка по всем чатам",
     "reminders": "Включить или выключить напоминания",
     "privacy": "Какие данные я храню",
     "delete_me": "Удалить мои данные",
@@ -134,8 +125,6 @@ COMMANDS_PRIVATE = {
 COMMANDS_GROUP = {
     "game": "Собрать игру",
     "games": "Мои ближайшие игры",
-    "stats": "Кто как часто приходит",
-    "globalstats": "Явка по всем чатам",
     "help": "Что умеет бот",
 }
 GAME_IN_GROUP = "Пара вопросов в личке, и карточка игры появится здесь."
@@ -237,7 +226,7 @@ CANCEL_QUESTION = "Отменить игру {when}? Все записавшие
 CANCEL_YES = "Да, отменить"
 CANCEL_NO = "Нет, играем"
 MANAGE_FINISH = "Закончили"
-FINISHED_BY_AUTHOR = "Игра закрыта. Сейчас спрошу, кто был."
+FINISHED_BY_AUTHOR = "Игра закрыта."
 CANCELLED_BY_AUTHOR = "Игра отменена. Всем сообщу."
 GAME_LINK = "Ссылка на игру. По ней можно записаться, даже если человека нет в ваших чатах:\n{link}"
 
@@ -271,7 +260,7 @@ BOOKING_ADD_END = "Указать, до скольки"
 BOOKING_ADD_MAP_POINT = "Указать точку на карте"
 BOOKING_SAVED = "🏟 Поле записал, всем сообщу. Если бронь сорвётся, нажми кнопку ниже."
 BOOKING_GIVEN_UP = "Бронь снята."
-OBJECTED = "Понял, тебя не ждём. На твою статистику это не повлияет."
+OBJECTED = "Понял, тебя не ждём."
 
 # Карточка
 
@@ -394,31 +383,6 @@ def reply(result: Reply) -> str:
             return "Отлично, ждём тебя!"
 
 
-# Явка
-
-ATTENDANCE = "📋 Кто был на игре {when}? Сними отметку с тех, кто не пришёл, и нажми «Готово»."
-ATTENDANCE_DONE = "Готово"
-ATTENDANCE_SAVED = "Спасибо, записал."
-ATTENDANCE_CAME = "✓ {name}"
-ATTENDANCE_MISSED = "✗ {name}"
-STATS_CHAT = "📊 Явка в этом чате: на скольких играх были"
-STATS_EVERYWHERE = "📊 Явка по всем чатам: на скольких играх были"
-STATS_OWN = "📊 Твоя явка: {score}."
-STATS_EMPTY = "Пока нет ни одной сыгранной игры."
-STATS_VISIBILITY = "Скрыть меня / Показать меня"
-STATS_HIDDEN = "Тебя больше нет в общем списке. Нажми ещё раз, чтобы вернуться."
-STATS_VISIBLE = "Ты снова в общем списке."
-
-
-def stats_line(line: StatsLine) -> str:
-    return f"{name(line.name)}: {score(line)}"
-
-
-def score(line: StatsLine) -> str:
-    """«9 из 10 игр», «1 из 1 игры»."""
-    return f"{line.came} из {count(line.total, 'игры', 'игр', 'игр')}"
-
-
 REFUSALS = {
     Reason.GAME_NOT_FOUND: "Такой игры нет. Проверь ссылку.",
     Reason.GAME_CANCELLED: "Эту игру отменили.",
@@ -456,7 +420,6 @@ REFUSALS = {
     Reason.NOT_BOOKER: "Поле бронирует другой человек.",
     Reason.GAME_STARTED: "Игра уже началась.",
     Reason.GAME_NOT_STARTED: "Игра ещё не началась.",
-    Reason.ATTENDANCE_CLOSED: "Явка этой игры уже записана.",
 }
 
 

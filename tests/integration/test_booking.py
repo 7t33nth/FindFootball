@@ -92,7 +92,7 @@ async def test_booking_moves_the_game_to_confirmed(pitch: Field) -> None:
     assert view.share == 2_250
 
 
-async def test_dearer_field_lets_people_leave_without_blame(pitch: Field) -> None:
+async def test_dearer_field_lets_people_leave(pitch: Field) -> None:
     game_id, office, _author, players = await gathered(pitch, approx_price=2_999)
     await book(pitch, game_id, players[0], office)
     asked = await pitch.notices(game_id, "booking_objection")
@@ -104,7 +104,7 @@ async def test_dearer_field_lets_people_leave_without_blame(pitch: Field) -> Non
     assert game.status is GameStatus.RECRUITING
     assert (game.place, game.booker_id) == ("Арена", players[0].id)
     (left,) = await pitch.signups(game_id, SignupStatus.DECLINED)
-    assert (left.user_id, left.joined_at) == (players[1].id, None)
+    assert left.user_id == players[1].id
 
 
 async def test_time_outside_the_window_is_reported(pitch: Field) -> None:

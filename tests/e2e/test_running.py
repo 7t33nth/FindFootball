@@ -76,15 +76,15 @@ async def test_owner_hears_about_a_failure_once_and_without_names(
 
     world.owner_id = OWNER
     world.restart()
-    monkeypatch.setattr(world.app.services.stats, "of_person", broken)
+    monkeypatch.setattr(world.app.services.games, "upcoming", broken)
     petya = world.person("Петя")
     with caplog.at_level(logging.INFO):
         for _ in range(3):
-            await petya.writes("/stats")
+            await petya.writes("/games")
 
     assert "Что-то сломалось" in petya.dm.text
     [alert] = world.telegram.screens(OWNER)
-    assert "RuntimeError, app/handlers/stats.py" in alert.text
+    assert "RuntimeError, app/handlers/common.py" in alert.text
     assert "RuntimeError" in caplog.text
     for secret in ("Секретный", "Вася", "Петя"):
         assert secret not in alert.text
@@ -100,9 +100,9 @@ async def test_unreachable_owner_does_not_break_the_answer(
     world.owner_id = OWNER
     world.restart()
     world.telegram.fail_chat(OWNER, forbidden)
-    monkeypatch.setattr(world.app.services.stats, "of_person", broken)
+    monkeypatch.setattr(world.app.services.games, "upcoming", broken)
     petya = world.person("Петя")
-    await petya.writes("/stats")
+    await petya.writes("/games")
     assert "Что-то сломалось" in petya.dm.text
 
 

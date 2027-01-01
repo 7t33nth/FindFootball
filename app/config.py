@@ -42,14 +42,10 @@ GATHERING_DEADLINE_SHORT: Final = timedelta(hours=3)
 GATHERING_MIN_LEAD: Final = timedelta(hours=3)
 GATHERING_ANSWER_WINDOW: Final = timedelta(hours=1)
 
-# Напоминания и явка
+# Напоминания и завершение
 REMINDER_DAY: Final = timedelta(hours=24)
 REMINDER_SOON: Final = timedelta(hours=2)
 AUTO_FINISH_TIME: Final = time(10, 0)  # на следующий день, если окончание не указано
-LATE_REFUSAL: Final = timedelta(hours=3)
-ATTENDANCE_WINDOW: Final = timedelta(hours=24)
-ATTENDANCE_BUTTONS: Final = 98  # Telegram разрешает не больше 100 кнопок под сообщением
-GLOBAL_STATS_SIZE: Final = 20
 GAMES_SHOWN: Final = 20
 
 # Фоновые задачи

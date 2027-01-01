@@ -67,7 +67,7 @@ async def cancel(
 async def finish(
     callback: CallbackQuery, callback_data: ManageButton, services: Services, person: Person
 ) -> None:
-    await services.attendance.finish(callback_data.game_id, person.id)
+    await services.games.finish(callback_data.game_id, person.id)
     await show(callback, texts.FINISHED_BY_AUTHOR)
 
 

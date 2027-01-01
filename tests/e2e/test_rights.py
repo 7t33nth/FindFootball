@@ -25,15 +25,13 @@ MANAGE_ACTIONS = (
 )  # fmt: skip
 
 
-def all_buttons(game_id: int, version: int, post_id: int, signup_id: int) -> dict[str, list[str]]:
+def all_buttons(game_id: int, version: int, post_id: int) -> dict[str, list[str]]:
     """Все кнопки бота с правильными номерами чужой игры."""
     return {
         "g": [f"g:{action}:{game_id}:{version}" for action in CARD_ACTIONS],
         "m": [f"m:{action}:{game_id}" for action in MANAGE_ACTIONS],
         "b": [f"b:{game_id}"],
         "i": [f"i:{post_id}:1", f"i:{post_id}:0"],
-        "c": [f"c:{signup_id}"],
-        "cd": [f"cd:{game_id}"],
         "o": [f"o:{game_id}"],
         "a": ["a:day:2027-01-20", "a:has_field:yes"],
         "t": ["t:place"],
@@ -41,7 +39,6 @@ def all_buttons(game_id: int, version: int, post_id: int, signup_id: int) -> dic
         "f": ["f:save", "f:end", "f:point", "f:no_point"],
         # Эти кнопки действуют только на того, кто нажал
         "mute": ["mute"],
-        "v": ["v"],
         "x": ["x:0"],
     }
 
@@ -92,9 +89,8 @@ async def prepare(world: World, *, played: bool) -> Situation:
     async with world.sessions() as session:
         version = await session.scalar(select(Game.version))
         post_id = await session.scalar(select(GamePost.id).order_by(GamePost.id.desc()))
-        signup_id = await session.scalar(select(Signup.id))
-    assert version is not None and post_id is not None and signup_id is not None
-    situation.data = all_buttons(game_id, version, post_id, signup_id)
+    assert version is not None and post_id is not None
+    situation.data = all_buttons(game_id, version, post_id)
     await world.settle()
     return situation
 
@@ -103,12 +99,12 @@ def test_list_of_buttons_is_complete() -> None:
     for module in pkgutil.walk_packages(app.__path__, "app."):
         import_module(module.name)
     prefixes = {button.__prefix__ for button in CallbackData.__subclasses__()}
-    assert prefixes == set(all_buttons(1, 1, 1, 1))
+    assert prefixes == set(all_buttons(1, 1, 1))
     handlers = "".join(file.read_text("utf-8") for file in Path("app/handlers").glob("*.py"))
     named = set(re.findall(r'F\.action == "(\w+)"', handlers))
     known = {
         data.split(":")[1]
-        for group in all_buttons(1, 1, 1, 1).values()
+        for group in all_buttons(1, 1, 1).values()
         for data in group
         if ":" in data
     }
@@ -138,7 +134,7 @@ async def test_player_cannot_act_for_the_author(world: World, played: bool) -> N
     await petya.writes("/start")
     before = await snapshot(world)
     author_only = [data for data in situation.data["m"] if ":invite:" not in data]
-    for data in [*author_only, *situation.data["i"], *situation.data["c"], *situation.data["cd"]]:
+    for data in [*author_only, *situation.data["i"]]:
         for screen in (card, petya.dm):
             assert await petya.sends_callback(screen, data) in texts.REFUSALS.values(), data
             assert await snapshot(world) == before, data
@@ -164,7 +160,7 @@ async def test_player_cannot_act_for_the_booker(world: World) -> None:
 async def test_commands_show_only_own_things(world: World) -> None:
     await prepare(world, played=True)
     stranger, yard = world.person("Чужой"), world.group("Двор")
-    for command in ("/games", "/stats", "/reminders", "/privacy", "/help", "/start"):
+    for command in ("/games", "/reminders", "/privacy", "/help", "/start"):
         await stranger.writes(command)
         assert "Петя" not in stranger.dm.text
         await stranger.writes(command, yard)
@@ -178,7 +174,7 @@ async def test_someone_elses_dialog_buttons_do_nothing(world: World) -> None:
     await author.opens(world.telegram.last(office.id).url("Создать игру"))
     await author.presses(author.dm, "Да, есть")
     before = len(world.telegram.screens(office.id))
-    for data in all_buttons(1, 1, 1, 1)["a"] + all_buttons(1, 1, 1, 1)["d"]:
+    for data in all_buttons(1, 1, 1)["a"] + all_buttons(1, 1, 1)["d"]:
         await stranger.sends_callback(author.dm, data)
     assert "минимум" in author.dm.text
     assert len(world.telegram.screens(office.id)) == before

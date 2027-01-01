@@ -42,8 +42,7 @@ ACTIONS = st.one_of(
     st.tuples(st.sampled_from(["min_players", "max_players"]), LIMIT),
     st.tuples(st.sampled_from(["start", "price"]), st.integers(1, 100)),
     st.tuples(st.just("wait"), st.sampled_from([1, 1, 3, 12, 40])),
-    st.tuples(st.sampled_from(["search", "cancel", "finish", "close"]), st.just(0)),
-    st.tuples(st.just("toggle"), st.integers(0, 3)),
+    st.tuples(st.sampled_from(["search", "cancel", "finish"]), st.just(0)),
 )
 
 
@@ -79,13 +78,7 @@ class Match:
             case "cancel":
                 await services.games.cancel(self.game_id, author)
             case "finish":
-                await services.attendance.finish(self.game_id, author)
-            case "close":
-                await services.attendance.close(self.game_id, author)
-            case "toggle":
-                squad = await self.pitch.signups(self.game_id, SignupStatus.GOING)
-                if value < len(squad):
-                    await services.attendance.toggle(squad[value].id, author)
+                await services.games.finish(self.game_id, author)
             case _:
                 await self._press(name, value)
 
@@ -155,7 +148,7 @@ class Match:
         self._check_status(game, people)
         self._check_history(game, history)
         if game.status is GameStatus.FINISHED:
-            assert set(pending) <= {"attendance"}
+            assert not pending
         if game.status is GameStatus.CANCELLED:
             assert set(pending) <= {"cancelled"}
 

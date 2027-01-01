@@ -100,7 +100,6 @@ class User(Base):
     username: Mapped[str | None] = mapped_column(String(64))
     can_dm: Mapped[bool] = mapped_column(server_default=false(), default=False)
     reminders_enabled: Mapped[bool] = mapped_column(server_default=true(), default=True)
-    hidden_in_globalstats: Mapped[bool] = mapped_column(server_default=false(), default=False)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -157,7 +156,6 @@ class Game(Base):
     is_demo: Mapped[bool] = mapped_column(server_default=false(), default=False)
     created_at: Mapped[datetime]
     finished_at: Mapped[datetime | None]
-    attendance_closed_at: Mapped[datetime | None]
 
 
 class GamePost(Base):
@@ -209,10 +207,9 @@ class Signup(Base):
     source_chat_id: Mapped[int | None] = mapped_column(ForeignKey("chats.id"), index=True)
     queue_position: Mapped[int | None]
     confirmed_version: Mapped[int] = mapped_column(server_default=text("0"), default=0)
-    # Когда занял место в составе. После отказа хранится, чтобы посчитать поздние отказы
+    # Когда занял место в составе
     joined_at: Mapped[datetime | None]
     declined_at: Mapped[datetime | None]
-    attended: Mapped[bool | None]
 
 
 class Notification(Base):

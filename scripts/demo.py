@@ -152,7 +152,7 @@ class _Stage:
         return game_id
 
     async def played(self) -> int:
-        """Позавчера сыграли, один не пришёл."""
+        """Позавчера сыграли."""
         now = self._clock.current
         self._clock.current = self._at(-6, 12)
         terms = Terms(
@@ -173,12 +173,7 @@ class _Stage:
         )
         await self._services.booking.complete(game_id, self._people[4].id, booked)
         self._clock.current = self._at(-2, 21)
-        await self._services.attendance.finish(game_id, author.id)
-        async with self._sessions() as session:
-            game = await session.get_one(Game, game_id)
-            absent = (await build_view(session, game)).squad[-1]
-        await self._services.attendance.toggle(absent.signup_id, author.id)
-        await self._services.attendance.close(game_id, author.id)
+        await self._services.games.finish(game_id, author.id)
         self._clock.current = now
         return game_id
 

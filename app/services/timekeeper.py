@@ -18,8 +18,7 @@ from app.domain.status import (
     Actor,
     GameStatus,
 )
-from app.services.attendance import close_without_absences, finish_game
-from app.services.games import cancel_game
+from app.services.games import cancel_game, finish_game
 from app.services.lifecycle import (
     free_seat,
     load_roster,
@@ -52,7 +51,6 @@ class Timekeeper:
             (_deadline_has_come(now), ask_author),
             (_author_is_silent(now), cancel_gathering),
             (_game_has_started(now), finish_if_over),
-            (_attendance_is_over(now), close_without_absences),
         ):
             errors += await self._run(is_due, step, now)
         async with self._sessions.begin() as session:
@@ -111,14 +109,6 @@ def _game_has_started(now: datetime) -> ColumnElement[bool]:
     return Game.status.in_(WITH_FIELD_STATUSES) & (Game.starts_at <= now)
 
 
-def _attendance_is_over(now: datetime) -> ColumnElement[bool]:
-    return (
-        (Game.status == GameStatus.FINISHED)
-        & Game.attendance_closed_at.is_(None)
-        & (Game.finished_at <= now - config.ATTENDANCE_WINDOW)
-    )
-
-
 async def finish_if_over(session: AsyncSession, game: Game, now: datetime) -> None:
     assert game.starts_at is not None
     if auto_finish_at(game.starts_at, game.ends_at) <= now:
@@ -144,11 +134,11 @@ async def cancel_gathering(session: AsyncSession, game: Game, now: datetime) -> 
 
 
 async def release_unanswered(session: AsyncSession, game: Game, now: datetime) -> None:
-    """Срок подтверждения вышел: места тех, кто не ответил, освобождаются. Явка не страдает."""
+    """Срок подтверждения вышел: места тех, кто не ответил, освобождаются."""
     roster = await load_roster(session, game)
     for signup in roster.going:
         if awaits_answer(game, signup):
-            free_seat(signup, now, blameless=True)
+            free_seat(signup, now)
             log_event(session, game, "seat_lost", now, signup.user_id)
             await withdraw(session, game.id, kinds=SEAT_KINDS, user_id=signup.user_id)
             await notify(session, game, Kind.SEAT_LOST, now, user_id=signup.user_id)

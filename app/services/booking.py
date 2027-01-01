@@ -165,7 +165,7 @@ class BookingService:
             await _lose_field(opened, user_id)
 
     async def object(self, press: Press) -> None:
-        """«Не подходит»: цена или время брони не те. Уход никогда не портит явку."""
+        """«Не подходит»: цена или время брони не те."""
         async with self._open(press.game_id) as opened:
             session, game = opened.session, opened.game
             signup = opened.going(press.user_id)
@@ -181,7 +181,7 @@ class BookingService:
             )
             if asked is None or press.version != game.version:
                 raise Refusal(Reason.GAME_CHANGED)
-            free_seat(signup, opened.now, blameless=True)
+            free_seat(signup, opened.now)
             log_event(session, game, "objected", opened.now, press.user_id)
             await withdraw(session, game.id, kinds=SEAT_KINDS, user_id=press.user_id)
             await session.flush()

@@ -1,4 +1,4 @@
-"""Игры: создание, изменение, отмена, карточка в личке."""
+"""Игры: создание, изменение, отмена, завершение, карточка в личке."""
 
 from dataclasses import dataclass, fields, replace
 from datetime import datetime
@@ -230,6 +230,17 @@ class GameService:
             ensure_active(game)
             await cancel_game(session, game, Actor.AUTHOR, self._clock.now(), user_id)
 
+    async def finish(self, game_id: int, user_id: int) -> None:
+        """«Закончили»: автор закрывает игру раньше, чем это сделает бот."""
+        now = self._clock.now()
+        async with self._sessions.begin() as session:
+            game = await lock_game(session, game_id)
+            ensure_author(game, user_id)
+            ensure_active(game)
+            if game.starts_at is None or game.starts_at > now:
+                raise Refusal(Reason.GAME_NOT_STARTED)
+            await finish_game(session, game, Actor.AUTHOR, now, user_id)
+
 
 async def cancel_game(
     session: AsyncSession, game: Game, actor: Actor, now: datetime, actor_id: int | None = None
@@ -248,6 +259,18 @@ async def cancel_game(
         people.append(game.author_id)
     others = [user_id for user_id in people if user_id != actor_id]
     await notify_people(session, game, Kind.CANCELLED, now, others)
+    await session.flush()
+    await touch_cards(session, game)
+
+
+async def finish_game(
+    session: AsyncSession, game: Game, actor: Actor, now: datetime, actor_id: int | None = None
+) -> None:
+    """Игра прошла: закрывает запись и снимает всё запланированное."""
+    move(session, game, GameStatus.FINISHED, actor, now, actor_id)
+    game.finished_at = now
+    game.confirm_deadline = None
+    await withdraw(session, game.id)
     await session.flush()
     await touch_cards(session, game)
 

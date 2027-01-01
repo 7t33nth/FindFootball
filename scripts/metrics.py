@@ -39,7 +39,6 @@ class Metrics:
     reached_minimum: Part
     several_chats: Part
     booked: Part
-    attendance: Part
     promoted: int | None
     by_others: Part | None
 
@@ -50,7 +49,6 @@ class Metrics:
             f"Игры, набравшие минимум: {self.reached_minimum}",
             f"Игры с составом из нескольких чатов: {self.several_chats}",
             f"«Сборы», дошедшие до брони: {self.booked}",
-            f"Явка: {self.attendance}",
             f"Замены из листа ожидания: {promoted}",
             f"Игры, созданные не владельцем: {by_others}",
         ]
@@ -69,17 +67,6 @@ async def collect(sessions: Sessions, owner_telegram_id: int | None) -> Metrics:
             count, total = (await session.execute(query)).one()
             return Part(count, total)
 
-        came, expected = (
-            await session.execute(
-                select(func.count().filter(Signup.attended.is_(True)), func.count())
-                .join(Game, Game.id == Signup.game_id)
-                .where(
-                    ~Game.is_demo,
-                    Game.attendance_closed_at.is_not(None),
-                    Signup.attended.is_not(None),
-                )
-            )
-        ).one()
         any_games = await session.scalar(select(exists().where(~Game.is_demo)))
         promoted = await session.scalar(
             select(func.count())
@@ -98,7 +85,6 @@ async def collect(sessions: Sessions, owner_telegram_id: int | None) -> Metrics:
             booked=await part(
                 _has_been(GameStatus.CONFIRMED), _IS_OVER, Game.window_start.is_not(None)
             ),
-            attendance=Part(came, expected),
             promoted=promoted if any_games else None,
             by_others=None
             if owner_telegram_id is None

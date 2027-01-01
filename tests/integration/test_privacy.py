@@ -28,18 +28,6 @@ async def test_forgotten_booker_returns_the_game_to_search(pitch: Field) -> None
     assert row.status is GameStatus.GATHERING
 
 
-async def test_forgotten_author_closes_open_attendance(pitch: Field) -> None:
-    author, chat = await pitch.person(), await pitch.chat()
-    game_id = await pitch.game(author, chat, starts_in=timedelta(hours=1))
-    await pitch.fill(game_id, chat, 1)
-    pitch.clock.advance(hours=1)
-    await pitch.services.attendance.finish(game_id, author.id)
-    await pitch.services.privacy.forget(author)
-    row = await pitch.row(game_id)
-    assert row.attendance_closed_at is not None
-    assert row.status is GameStatus.FINISHED
-
-
 async def test_migrated_chat_keeps_its_games(pitch: Field) -> None:
     """Из новой супергруппы успели написать раньше, чем пришло сообщение о переезде."""
     author, old = await pitch.person(), await pitch.chat()

@@ -13,7 +13,6 @@ from aiogram.types import TelegramObject
 from app.db.session import Sessions
 from app.domain.clock import Clock
 from app.handlers import (
-    attendance,
     booking,
     card,
     common,
@@ -22,7 +21,6 @@ from app.handlers import (
     invites,
     manage,
     reminders,
-    stats,
 )
 from app.services.container import Services, build_services
 from app.telegram.alerts import Alerts
@@ -41,8 +39,6 @@ _MODULES = (
     creation,
     invites,
     manage,
-    attendance,
-    stats,
     reminders,
     common,
 )

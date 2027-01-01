@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from app.db.models import SignupStatus
 from app.services.booking import BookedField
 from app.services.people import ChatInfo, Person
 from scripts.metrics import NO_DATA, Part, collect
@@ -11,8 +10,7 @@ async def play(pitch: Field, game_id: int, author: Person) -> None:
     row = await pitch.row(game_id)
     assert row.starts_at is not None
     pitch.clock.set(row.starts_at)
-    await pitch.services.attendance.finish(game_id, author.id)
-    await pitch.services.attendance.close(game_id, author.id)
+    await pitch.services.games.finish(game_id, author.id)
 
 
 async def book(pitch: Field, game_id: int, player: Person, chat: ChatInfo) -> None:
@@ -23,7 +21,7 @@ async def book(pitch: Field, game_id: int, player: Person, chat: ChatInfo) -> No
 
 async def test_empty_database_has_no_zeros(pitch: Field) -> None:
     lines = (await collect(pitch.sessions, owner_telegram_id=1)).lines()
-    assert len(lines) == 6
+    assert len(lines) == 5
     assert all(line.endswith(NO_DATA) for line in lines)
     assert "0%" not in "".join(lines)
 
@@ -47,7 +45,7 @@ async def test_all_numbers(pitch: Field) -> None:
     owner, other = await pitch.person(), await pitch.person()
     office, yard = await pitch.chat(), await pitch.chat()
 
-    # Набрался минимум, состав из двух чатов, один не пришёл, один поднялся из листа
+    # Набрался минимум, состав из двух чатов, один поднялся из листа
     soon = timedelta(hours=5)
     first = await pitch.game(owner, office, min_players=2, max_players=2, starts_in=soon)
     await pitch.services.invites.invite(first, owner.id, yard.id)
@@ -59,10 +57,7 @@ async def test_all_numbers(pitch: Field) -> None:
     row = await pitch.row(first)
     assert row.starts_at is not None
     pitch.clock.set(row.starts_at)
-    await pitch.services.attendance.finish(first, owner.id)
-    absent = (await pitch.signups(first, SignupStatus.GOING))[0]
-    await pitch.services.attendance.toggle(absent.id, owner.id)
-    await pitch.services.attendance.close(first, owner.id)
+    await pitch.services.games.finish(first, owner.id)
 
     # Минимум не набран, игра отменена
     second = await pitch.game(other, office, min_players=5)
@@ -84,7 +79,6 @@ async def test_all_numbers(pitch: Field) -> None:
     assert metrics.reached_minimum == Part(2, 4)
     assert metrics.several_chats == Part(1, 3)
     assert metrics.booked == Part(1, 2)
-    assert metrics.attendance == Part(4, 5)
     assert metrics.promoted == 1
     assert metrics.by_others == Part(4, 5)
     assert "50% (2 из 4)" in metrics.lines()[0]

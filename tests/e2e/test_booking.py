@@ -51,7 +51,7 @@ async def test_gathering_goes_all_the_way_to_the_game(world: World) -> None:
     await world.person("Зоя").presses(card, "Иду")
     assert "сейчас по 1 667 ₸ с человека" in card.text
     objection = kolya.dm
-    assert "не повлияет" in await kolya.presses(objection, "Не подходит")
+    assert "не ждём" in await kolya.presses(objection, "Не подходит")
     assert "Коля" not in card.text
 
 
