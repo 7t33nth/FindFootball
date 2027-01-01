@@ -137,7 +137,6 @@ class BookingService:
             game.booking_expires_at = None
             game.deadline_at = None
             game.deadline_asked_at = None
-            game.previous = None
             game.version += 1
             move(session, game, GameStatus.CONFIRMED, Actor.BOOKER, now, user_id)
             await withdraw(session, game.id, kinds=[Kind.CONFIRM_SQUAD, Kind.DEADLINE])
@@ -226,7 +225,6 @@ async def _lose_field(opened: _Opened, user_id: int) -> None:
     game.has_field = False
     game.place = game.map_point = game.starts_at = game.ends_at = game.field_price = None
     game.booker_id = None
-    game.previous = None
     game.confirm_deadline = None
     game.deadline_at = schedule.gathering_deadline(game.window_start, now)
     game.version += 1

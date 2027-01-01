@@ -127,10 +127,13 @@ async def test_change_shows_old_and_new_and_reaches_every_chat(world: World) -> 
     await author.presses(author.dm, "Изменить")
     await author.presses(author.dm, "Время")
     await author.writes("20:00")
+    assert "📍 <s>Арена</s> → Стадион" in author.dm.text
     await author.presses(author.dm, "Сохранить")
 
-    assert "📍 <s>Арена</s> → Стадион" in card.text
-    assert "<s>пт, 15 января, 19:00</s> → пт, 15 января, 20:00" in card.text
+    # Что на что поменялось, пишет сообщение, а на карточке только то, что действует
+    assert "📍 Стадион" in card.text
+    assert "🗓 пт, 15 января, 20:00" in card.text
+    assert "<s>" not in card.text
     assert "1. Петя 🤔 ждём ответа" in card.text
     for group in (office, dorm):
         message = world.telegram.last(group.id)
@@ -301,3 +304,15 @@ async def test_blocked_players_are_mentioned_in_one_message(world: World) -> Non
     ]
     assert len(mentions) == 1
     assert "Петя</a>, @kolya\n🚫 Игра" in mentions[0]
+
+
+async def test_card_shows_only_current_limits(world: World) -> None:
+    author, office = world.person("Вася"), world.group("Офис")
+    card = await world.new_game(author, office, minimum=2)
+    await author.presses(author.dm, "Изменить")
+    await author.presses(author.dm, "Максимум")
+    await author.writes("3")
+    assert "было: максимум не важен" in author.dm.text
+    await author.presses(author.dm, "Сохранить")
+    assert "<b>Идут: 0 из 3, минимум 2</b>" in card.text
+    assert "было" not in card.text

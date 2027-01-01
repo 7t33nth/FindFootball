@@ -101,7 +101,7 @@ async def test_limits_and_rules_change_without_messages(pitch: Field) -> None:
     assert await pitch.notices(game_id, "changed") == []
     game = await pitch.row(game_id)
     assert game.status is GameStatus.CONFIRMED
-    assert game.previous == {"min_players": None, "max_players": None, "rules": None}
+    assert (game.min_players, game.max_players, game.rules) == (2, 10, "Без шипов")
 
 
 async def test_change_in_the_last_three_hours_takes_no_seats(pitch: Field) -> None:

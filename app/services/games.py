@@ -300,7 +300,6 @@ async def _apply_change(
     previous = {name: getattr(old, name) for name in changes}
     for name, value in changes.items():
         setattr(game, name, value)
-    game.previous = dump_terms(previous)
     game.version += 1
     log_event(session, game, "changed", now, user_id, fields=sorted(changes))
     if "window_start" in changes and game.window_start is not None and not game.has_field:

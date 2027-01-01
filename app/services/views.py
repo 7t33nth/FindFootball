@@ -1,6 +1,6 @@
 """Снимки игры для показа. Собираются в базе и дальше от неё не зависят."""
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 from typing import Any
 
@@ -46,7 +46,7 @@ class GameView:
     max_players: int | None
     rules: str | None
     is_demo: bool = False
-    previous: dict[str, Any]
+    previous: dict[str, Any] = field(default_factory=dict)  # только в предпросмотре изменений
     confirm_deadline: datetime | None
     booker_id: int | None
     booking_expires_at: datetime | None
@@ -105,7 +105,6 @@ def preview(terms: Terms) -> GameView:
         version=0,
         status=initial_status(terms.has_field),
         author_id=0,
-        previous={},
         confirm_deadline=None,
         booker_id=None,
         booking_expires_at=None,
@@ -159,7 +158,6 @@ async def build_view(session: AsyncSession, game: Game) -> GameView:
         max_players=game.max_players,
         rules=game.rules,
         is_demo=game.is_demo,
-        previous=load_terms(game.previous or {}),
         confirm_deadline=game.confirm_deadline,
         booker_id=game.booker_id,
         booking_expires_at=game.booking_expires_at,

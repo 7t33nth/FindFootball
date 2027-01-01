@@ -143,7 +143,6 @@ class Game(Base):
     rules: Mapped[str | None] = mapped_column(String(1000))
 
     # Прежние значения полей из последнего изменения, для «было / стало» на карточке
-    previous: Mapped[dict[str, Any] | None]
     # Версия, на которую нужно согласие записавшихся. Без срока молчание ничего не отнимает
     confirm_version: Mapped[int | None]
     confirm_deadline: Mapped[datetime | None]
