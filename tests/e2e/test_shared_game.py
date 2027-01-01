@@ -7,9 +7,9 @@ from tests.e2e.world import Group, Player, World
 
 
 async def invite(world: World, player: Player, card_chat: Group, target: Group) -> None:
-    """«Позвать из другого чата» под карточкой и выбор чата системной кнопкой."""
+    """«Позвать другой чат» под карточкой и выбор чата системной кнопкой."""
     card = next(s for s in world.telegram.screens(card_chat.id) if "Иду" in s.buttons)
-    await player.presses(card, "Позвать из другого чата")
+    await player.presses(card, "Позвать другой чат")
     await player.opens(world.telegram.of(AnswerCallbackQuery)[-1].url)
     request = player.dm.markup.keyboard[0][0].request_chat
     assert request.bot_is_member is True
@@ -24,10 +24,10 @@ async def test_signup_in_one_chat_updates_the_card_in_another(world: World) -> N
     twin = world.telegram.last(dorm.id)
     assert twin.text == card.text
 
-    assert await petya.presses(twin, "Иду") == "Ты в составе! Сейчас 1 из 12."
+    assert await petya.presses(twin, "Иду") == "✅ Ты в составе! Сейчас 1 из 12."
     assert "1. Петя" in card.text
     assert "1. Петя" in twin.text
-    await petya.presses(card, "+1")
+    await petya.presses(card, "➕ Гость")
     assert "1. Петя +1" in twin.text
     assert "2 из 12" in card.text
 
@@ -38,7 +38,7 @@ async def test_invite_from_a_player_waits_for_the_author(world: World) -> None:
     await world.new_game(author, office)
     await invite(world, petya, office, dorm)
 
-    assert "Если он согласен" in petya.dm.text
+    assert "Если согласится" in petya.dm.text
     assert world.telegram.screens(dorm.id) == []
     request = author.dm
     assert "Петя зовёт на твою игру" in request.text
@@ -46,7 +46,7 @@ async def test_invite_from_a_player_waits_for_the_author(world: World) -> None:
     assert "увидят имена друг друга" in request.text
 
     refusal = await stranger.sends_callback(request, request.callback("Разрешить"))
-    assert refusal == "Это может только автор игры."
+    assert refusal == "🔒 Это может только автор игры."
     assert world.telegram.screens(dorm.id) == []
 
     await author.presses(request, "Разрешить")
@@ -61,13 +61,13 @@ async def test_rejected_chat_stays_without_a_card(world: World) -> None:
     await author.presses(author.dm, "Отклонить")
     assert world.telegram.screens(dorm.id) == []
     await invite(world, petya, office, dorm)
-    assert petya.dm.text == "Автор уже отказал этому чату."
+    assert petya.dm.text == "❌ Автор уже отказал этому чату."
 
 
 async def test_game_link_opens_a_card_in_private(world: World) -> None:
     author, guest = world.person("Вася"), world.person("Гость")
     card = await world.new_game(author, world.group("Офис"))
-    await author.presses(author.dm, "Ссылка на игру")
+    await author.presses(author.dm, "Ссылка")
     found = re.search(r"https://t\.me/footbot\?start=g_[A-Za-z0-9_-]{22}", author.dm.text)
     assert found is not None
     await guest.opens(found[0])
@@ -98,7 +98,7 @@ async def test_full_game_offers_the_queue(world: World) -> None:
     assert "Заполнено" in await kolya.sends_callback(card, stale)
     assert "Лист ожидания" not in card.text
     assert "номер 1" in await kolya.presses(card, "В лист ожидания")
-    assert "Лист ожидания:\n1. Коля" in card.text
+    assert "Лист ожидания</b>:\n1. Коля" in card.text
 
     await petya.presses(card, "Не смогу")
     assert "Лист ожидания" not in card.text
@@ -129,22 +129,22 @@ async def test_change_shows_old_and_new_and_reaches_every_chat(world: World) -> 
     await author.writes("20:00")
     await author.presses(author.dm, "Сохранить")
 
-    assert "Место: <s>Арена</s> → Стадион" in card.text
+    assert "📍 <s>Арена</s> → Стадион" in card.text
     assert "<s>пт, 15 января, 19:00</s> → пт, 15 января, 20:00" in card.text
-    assert "1. Петя (не ответил)" in card.text
+    assert "1. Петя 🤔 ждём ответа" in card.text
     for group in (office, dorm):
         message = world.telegram.last(group.id)
         assert "Игра изменилась" in message.text
         assert "<s>Арена</s> → <b>Стадион</b>" in message.text
         assert message.reply_to is not None
     assert "Ответь до чт, 14 января, 12:00" in petya.dm.text
-    assert await petya.presses(petya.dm, "Буду") == "Отлично, ждём тебя!"
+    assert await petya.presses(petya.dm, "Буду") == "🙌 Отлично, ждём тебя!"
     assert "не ответил" not in card.text
 
 
 async def game_link(world: World, author: Player) -> str:
-    panel = next(s for s in world.telegram.screens(author.id) if "Ссылка на игру" in s.buttons)
-    await author.presses(panel, "Ссылка на игру")
+    panel = next(s for s in world.telegram.screens(author.id) if "Ссылка" in s.buttons)
+    await author.presses(panel, "Ссылка")
     found = re.search(r"https://\S+", panel.text)
     assert found is not None
     return found[0]
@@ -167,7 +167,7 @@ async def test_cancel_reaches_every_chat_and_every_player_once(world: World) -> 
 
     assert "Игра отменена" in card.text
     assert card.buttons == []
-    assert petya.dm.text == "Игра пт, 15 января, 19:00 отменена."
+    assert petya.dm.text == "🚫 Игра пт, 15 января, 19:00 отменена."
     office_news = [s.text for s in world.telegram.screens(office.id) if "отменена." in s.text]
     dorm_news = [s.text for s in world.telegram.screens(dorm.id) if "отменена." in s.text]
     assert len(office_news) == 1
@@ -191,18 +191,18 @@ async def test_long_squad_fits_into_one_message(world: World) -> None:
         answer = "Иду" if number < 150 else "Не смогу"
         await world.person(f"Игрок с длинным именем номер {number}").presses(card, answer)
     await world.settle()
-    assert "150 идут" in card.text
-    going, declined = card.text.split("Отказались")
+    assert "Идут: 150" in card.text
+    going, declined = card.text.split("\n\n❌")
     assert going.count("\n") > 60
     assert declined.count("•") > 10
     for people in (going, declined):
-        assert re.search(r"\nи ещё \d+$", people.rstrip())
+        assert re.search(r"\nи ещё \d+$", people)
 
     # Предпросмотр изменений стоит над такой же длинной карточкой
     await author.presses(author.dm, "Изменить")
     await author.presses(author.dm, "Правила")
     await author.writes("п" * 500)
-    assert author.dm.text.startswith("Так карточка будет выглядеть")
+    assert author.dm.text.startswith("👀 Так будет после изменений")
 
 
 async def test_declined_are_listed_below_the_squad(world: World) -> None:
@@ -211,14 +211,16 @@ async def test_declined_are_listed_below_the_squad(world: World) -> None:
     await petya.presses(card, "Иду")
     await kolya.presses(card, "В лист ожидания")
     await zoya.presses(card, "Не смогу")
-    assert card.text.endswith("1. Петя\n\nЛист ожидания:\n1. Коля\n\nОтказались:\n• Зоя")
+    assert card.text.endswith(
+        "1. Петя\n\n⏳ <b>Лист ожидания</b>:\n1. Коля\n\n❌ <b>Отказались</b>:\n• Зоя"
+    )
     world.clock.advance(minutes=1)
     await petya.presses(card, "Не смогу")
-    assert card.text.endswith("1. Коля\n\nОтказались:\n• Зоя\n• Петя")
+    assert card.text.endswith("1. Коля\n\n❌ <b>Отказались</b>:\n• Зоя\n• Петя")
     world.clock.advance(minutes=1)
     await kolya.presses(card, "Не смогу")
     await zoya.presses(card, "Иду")
-    assert card.text.endswith("1. Зоя\n\nОтказались:\n• Петя\n• Коля")
+    assert card.text.endswith("1. Зоя\n\n❌ <b>Отказались</b>:\n• Петя\n• Коля")
 
 
 async def test_ordinary_presses_send_no_messages(world: World) -> None:
@@ -228,11 +230,11 @@ async def test_ordinary_presses_send_no_messages(world: World) -> None:
     await petya.writes("/start")
     sent = len(world.telegram.messages)
     await petya.presses(card, "Иду")
-    await petya.presses(card, "+1")
-    await petya.presses(card, "+1")
+    await petya.presses(card, "➕ Гость")
+    await petya.presses(card, "➕ Гость")
     assert "1. Петя +2" in card.text
     assert "сейчас по 2 000 ₸ с человека" in card.text
-    await petya.presses(card, "−1")
+    await petya.presses(card, "➖ Гость")
     assert "сейчас по 3 000 ₸ с человека" in card.text
     await petya.presses(card, "Не смогу")
     assert "Пока никто не записался" in card.text
@@ -246,8 +248,8 @@ async def test_same_card_is_not_an_error(world: World) -> None:
     await petya.presses(card, "Иду")
     edits = card.edits
     world.background = False
-    await petya.presses(card, "+1")
-    await petya.presses(card, "−1")
+    await petya.presses(card, "➕ Гость")
+    await petya.presses(card, "➖ Гость")
     await world.settle()
     assert await world.app.services.cards.outdated() == []
     assert card.edits == edits
@@ -298,4 +300,4 @@ async def test_blocked_players_are_mentioned_in_one_message(world: World) -> Non
         if call.chat_id == office.id and "@kolya" in call.text
     ]
     assert len(mentions) == 1
-    assert "Петя</a>, @kolya\nИгра" in mentions[0]
+    assert "Петя</a>, @kolya\n🚫 Игра" in mentions[0]

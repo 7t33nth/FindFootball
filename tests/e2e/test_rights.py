@@ -183,5 +183,5 @@ async def test_someone_elses_dialog_buttons_do_nothing(world: World) -> None:
     before = len(world.telegram.screens(office.id))
     for data in all_buttons(1, 1, 1)["a"] + all_buttons(1, 1, 1)["d"]:
         await stranger.sends_callback(author.dm, data)
-    assert "минимум" in author.dm.text
+    assert "Минимум" in author.dm.text
     assert len(world.telegram.screens(office.id)) == before

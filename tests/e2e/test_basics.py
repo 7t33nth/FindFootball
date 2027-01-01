@@ -9,7 +9,7 @@ async def test_start_in_private_greets_and_allows_messages(world: World) -> None
     await vasya.writes("/start")
 
     assert "Тестбот" in vasya.dm.text
-    assert "/creategame@footbot" in vasya.dm.text
+    assert "/creategame" in vasya.dm.text
     async with world.sessions() as session:
         user = (await session.execute(select(User))).scalar_one()
     assert (user.telegram_id, user.first_name, user.can_dm) == (vasya.id, "Вася", True)

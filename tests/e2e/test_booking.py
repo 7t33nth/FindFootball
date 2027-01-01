@@ -15,44 +15,44 @@ async def test_gathering_goes_all_the_way_to_the_game(world: World) -> None:
     author, petya, kolya = (world.person(name) for name in ("Вася", "Петя", "Коля"))
     office = world.group("Офис")
     card = await world.new_gathering(author, office, minimum=2, approx_price="2000")
-    assert "Поле ищем" in card.text
-    assert "Когда: пт, 15 января, с 19:00 до 22:00" in card.text
-    assert "С человека: примерно 2 000 ₸" in card.text
+    assert "ищем поле" in card.text
+    assert "🗓 пт, 15 января, 19:00–22:00" in card.text
+    assert "💰 примерно 2 000 ₸ с человека" in card.text
     for player in (petya, kolya):
         await player.writes("/start")
         await player.presses(card, "Иду")
 
     assert "ищем поле" in card.text
-    assert "1. Петя (не ответил)" in card.text
+    assert "1. Петя 🤔 ждём ответа" in card.text
     assert "Точно идёшь?" in petya.dm.text
     await petya.presses(petya.dm, "Да")
-    assert "1. Петя\n2. Коля (не ответил)" in card.text
+    assert "1. Петя\n2. Коля 🤔 ждём ответа" in card.text
 
     await reserve(world, petya, card)
-    assert "Точно идут: Петя\nНе ответили: Коля" in petya.dm.text
+    assert "Точно идут: Петя\n🤔 Ждём ответа: Коля" in petya.dm.text
     assert "Поле бронирует Петя, ждём до 12:30" in card.text
     assert "Бронирую я" not in card.buttons
     for answer in ("Арена", "20.30", "5000"):
         await petya.writes(answer)
-    assert "Поле: 5 000 ₸, сейчас по 2 500 ₸ с человека" in petya.dm.text
-    await petya.presses(petya.dm, "Указать, до скольки")
+    assert "💰 5 000 ₸, сейчас по 2 500 ₸ с человека" in petya.dm.text
+    await petya.presses(petya.dm, "До скольки")
     await petya.writes("22")
     await petya.presses(petya.dm, "Сохранить")
 
     assert "Игра собралась" in card.text
-    assert "Когда: пт, 15 января, 20:30" in card.text
-    assert "До скольки: 22:00" in card.text
-    assert "Поле: 5 000 ₸, сейчас по 2 500 ₸ с человека" in card.text
+    assert "🗓 пт, 15 января, 20:30" in card.text
+    assert "🏁 До 22:00" in card.text
+    assert "💰 5 000 ₸, сейчас по 2 500 ₸ с человека" in card.text
     found = world.telegram.last(office.id)
     assert "Поле найдено" in found.text
     assert found.reply_to == card.message_id
-    assert "Выходит 2 500 ₸ с человека, а думали 2 000 ₸" in kolya.dm.text
+    assert "2 500 ₸ с человека, а думали 2 000 ₸" in kolya.dm.text
 
     await world.person("Зоя").presses(card, "Иду")
     assert "сейчас по 1 667 ₸ с человека" in card.text
     objection = kolya.dm
     assert "не ждём" in await kolya.presses(objection, "Не подходит")
-    assert "Отказались:\n• Коля" in card.text
+    assert "Отказались</b>:\n• Коля" in card.text
 
 
 async def test_second_booker_is_told_to_wait(world: World) -> None:
@@ -75,9 +75,9 @@ async def test_booker_marks_the_field_on_the_map(world: World) -> None:
     await reserve(world, petya, card)
     for answer in ("Арена", "19:00", "15000"):
         await petya.writes(answer)
-    await petya.presses(petya.dm, "Указать точку на карте")
+    await petya.presses(petya.dm, "Точка на карте")
     await petya.presses(petya.dm, "Не указывать")
-    await petya.presses(petya.dm, "Указать точку на карте")
+    await petya.presses(petya.dm, "Точка на карте")
     await petya.writes("где-то там")
     assert "По этому карту не открыть" in petya.dm.text
     await petya.writes("Абая 10, зал 2")
@@ -148,7 +148,7 @@ async def test_author_moves_the_gathering_to_another_day(world: World) -> None:
     await author.sends_callback(author.dm, "a:day:2027-01-20")
     await author.presses(author.dm, "Сохранить")
     await world.wait(hours=2)
-    assert "ср, 20 января, с 19:00 до 22:00" in card.text
+    assert "ср, 20 января, 19:00–22:00" in card.text
     assert "отменена" not in card.text
 
 

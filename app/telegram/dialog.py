@@ -93,10 +93,10 @@ def _read_day(draft: Draft, answer: str, now: datetime) -> Draft:
     today = schedule.to_local(now).date()
     written = parse_day(answer, today)
     if written is None:
-        raise BadAnswer(texts.BAD_DAY.format(example=_day_example(today)))
+        raise BadAnswer(texts.BAD_DAY)
     day, last = written.day, last_day(today)
     if day < today:
-        raise BadAnswer(texts.DAY_IN_PAST.format(example=_day_example(today)))
+        raise BadAnswer(texts.DAY_IN_PAST)
     if day > last:
         raise BadAnswer(texts.DAY_TOO_FAR.format(last=texts.short_day(last)))
     if written.weekday not in (None, day.weekday()):

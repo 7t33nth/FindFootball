@@ -66,7 +66,7 @@ def moment(value: datetime) -> str:
 
 
 def window(start: datetime, end: datetime) -> str:
-    return f"{day(to_local(start).date())}, с {clock_time(start)} до {clock_time(end)}"
+    return f"{day(to_local(start).date())}, {clock_time(start)}–{clock_time(end)}"
 
 
 def money(value: int) -> str:
@@ -76,234 +76,231 @@ def money(value: int) -> str:
 # Команды
 
 START = (
-    "⚽ Привет! {name} собирает футбол сразу в нескольких чатах: одна игра, один состав, "
-    "записаться можно одним нажатием.\n\n"
-    "Добавь меня в свой чат и напиши там /creategame@{username}. "
-    "Или создай игру прямо здесь: /creategame. Твои игры: /activegames.\n\n"
-    "Какие данные я храню: /privacy."
+    "⚽ Привет! Я {name}, собираю футбол сразу в нескольких чатах.\n\n"
+    "➕ Новая игра: /creategame\n"
+    "📅 Твои игры: /activegames\n\n"
+    "👥 Добавь меня в свой чат, и карточка игры появится там.\n"
+    "🔒 Что я храню: /privacy"
 )
 GREETING = (
-    "⚽ Привет! Я собираю людей на футбол, в том числе из соседних чатов.\n\n"
-    "Создать игру: /creategame@{username}. Записаться: одна кнопка под карточкой игры."
+    "⚽ Привет! Собираю людей на футбол.\n\n"
+    "➕ Новая игра: /creategame@{username}\n"
+    "✅ Записаться: кнопка под карточкой"
 )
 PRIVACY = (
-    "Что я храню: твой Telegram ID, имя, username и записи на игры. "
-    "Сообщения из чатов не сохраняю.\n\n"
-    "Твоё имя видят люди из всех чатов, где есть карточка игры.\n\n"
-    "Удалить свои данные: /delete_me."
+    "🔒 Храню Telegram ID, имя, username и записи на игры. Сообщения из чатов не сохраняю.\n\n"
+    "👀 Имя видят во всех чатах, где есть карточка игры.\n\n"
+    "🗑 Удалить данные: /delete_me"
 )
 DELETE_QUESTION = (
-    "Удалить твои данные? Имя, username и Telegram ID сотрутся, записи на ближайшие игры "
-    "снимутся, а игры, которые собираешь ты, отменятся. Вернуть это нельзя."
+    "🗑 Удалить твои данные? Записи на игры снимутся, а игры, которые собираешь ты, отменятся. "
+    "Вернуть это нельзя."
 )
-DELETE_YES = "Да, удалить"
-DELETE_NO = "Нет, оставить"
-DELETED = "Готово, твои данные удалены. Вернуться можно в любой момент: /start."
-NOT_DELETED = "Хорошо, ничего не удаляю."
-IN_PRIVATE = "Это лучше в личке."
-OPEN_PRIVATE = "Открыть личку"
-UNKNOWN = "Не понял. Создать игру: /creategame, твои игры: /activegames."
-GAMES_TITLE = "⚽ Твои ближайшие игры. Нажми на игру, чтобы открыть карточку."
-GAMES_EMPTY = "Ближайших игр нет. Собрать новую: /creategame."
+DELETE_YES = "🗑 Да, удалить"
+DELETE_NO = "⬅️ Нет, оставить"
+DELETED = "✅ Твои данные удалены. Вернуться: /start"
+NOT_DELETED = "👌 Ничего не удаляю."
+IN_PRIVATE = "🔒 Это лучше в личке."
+OPEN_PRIVATE = "💬 Открыть личку"
+UNKNOWN = "🤷 Не понял.\n\n➕ Новая игра: /creategame\n📅 Твои игры: /activegames"
+GAMES_TITLE = "📅 Твои игры"
+GAMES_EMPTY = "🤷 Ближайших игр нет. Собрать новую: /creategame"
 COMMANDS_PRIVATE = {
-    "creategame": "Собрать игру",
-    "activegames": "Мои ближайшие игры",
-    "reminders": "Включить или выключить напоминания",
-    "privacy": "Какие данные я храню",
-    "delete_me": "Удалить мои данные",
+    "creategame": "➕ Собрать игру",
+    "activegames": "📅 Мои игры",
+    "reminders": "🔔 Включить или выключить напоминания",
+    "privacy": "🔒 Какие данные я храню",
+    "delete_me": "🗑 Удалить мои данные",
 }
 COMMANDS_GROUP = {
-    "creategame": "Собрать игру",
-    "activegames": "Мои ближайшие игры",
+    "creategame": "➕ Собрать игру",
+    "activegames": "📅 Мои игры",
 }
-GAME_IN_GROUP = "Пара вопросов в личке, и карточка игры появится здесь."
-GAME_IN_GROUP_BUTTON = "Создать игру"
-GAME_ANONYMOUS = "Напиши /creategame от своего имени: от имени чата или канала игру создать нельзя."
-GAME_CHOOSE_CHAT = "В каком чате собираем игру? Нажми кнопку внизу и выбери чат, где есть бот."
-CHOOSE_CHAT_BUTTON = "Выбрать чат"
-CHOICE_CLOSED = "Хорошо, вернулись."
-CHAT_CHOSEN = "Собираем игру в чате «{chat}»."
+GAME_IN_GROUP = "⚽ Пара вопросов в личке, и карточка появится здесь."
+GAME_IN_GROUP_BUTTON = "➕ Создать игру"
+GAME_ANONYMOUS = "🙈 Напиши /creategame от своего имени, а не от имени чата или канала."
+GAME_CHOOSE_CHAT = "💬 В каком чате играем? Кнопка внизу покажет чаты, где есть бот."
+CHOOSE_CHAT_BUTTON = "💬 Выбрать чат"
+CHOICE_CLOSED = "👌 Вернулись."
+CHAT_CHOSEN = "💬 Собираем игру в чате «{chat}»."
 
 # Создание и изменение игры
 
-ASK_FIELD = "⚽ Поле уже есть?"
-FIELD_YES = "Да, есть"
-FIELD_NO = "Нет, ещё ищем"
-ASK_MIN = "Сколько людей нужно минимум? Выбери или напиши число."
-ASK_MAX = "Сколько людей максимум? Выбери или напиши число."
-DOES_NOT_MATTER = "Не имеет значения"
-ASK_DAY = "В какой день играем? Выбери или напиши, например «{example}» или «суббота»."
-ASK_START = "Во сколько начало? Выбери или напиши, например 19:30."
+ASK_FIELD = "🏟 Поле уже есть?"
+FIELD_YES = "✅ Да, есть"
+FIELD_NO = "🔎 Нет, ещё ищем"
+ASK_MIN = "👥 Минимум людей? Выбери или напиши число."
+ASK_MAX = "👥 Максимум людей? Выбери или напиши число."
+DOES_NOT_MATTER = "🤷 Не важно"
+ASK_DAY = "🗓 В какой день? Выбери или напиши: «{example}», «суббота»."
+ASK_START = "🕖 Во сколько начало? Выбери или напиши: 19:30."
 ASK_WINDOW = (
-    "Когда удобно играть? Выбери промежуток или напиши свой, например 19:00-22:00. "
-    "Точное время выберет тот, кто забронирует поле."
+    "🕖 Когда удобно? Выбери или напиши: 19:00-22:00. Точное время решит тот, кто забронирует поле."
 )
-ASK_END = "До скольки играете? Напиши время, например 21:00."
-ASK_PLACE = "Где играем? Напиши название поля или адрес."
-ASK_MAP_POINT = (
-    "Где это на карте? Пришли ссылку из 2ГИС, Google, Яндекс или Apple Карт, точный адрес "
-    "с номером дома или геопозицию через скрепку. Под карточкой появится кнопка, "
-    "которая откроет карту."
-)
-ASK_DISTRICT = "В каком районе ищем поле?"
-ASK_FIELD_PRICE = "Сколько стоит всё поле? Напиши сумму в тенге, например 15000."
-ASK_APPROX_PRICE = "Сколько примерно выйдет с человека? Напиши сумму в тенге, например 2000."
-ASK_RULES = "Что важно знать игрокам? Например, про обувь, манишки или длину таймов."
-REMOVE_VALUE = "Не указывать"
-BACK = "Назад"
-OTHER_DAY = "Другой день"
+ASK_END = "🏁 До скольки играете? Например, 21:00."
+ASK_PLACE = "📍 Где играем? Название поля или адрес."
+ASK_MAP_POINT = "🗺 Где это на карте? Пришли ссылку из карт, адрес с номером дома или геопозицию 📎"
+ASK_DISTRICT = "📍 В каком районе ищем поле?"
+ASK_FIELD_PRICE = "💰 Сколько тенге стоит всё поле? Например, 15000."
+ASK_APPROX_PRICE = "💰 Сколько тенге примерно с человека? Например, 2000."
+ASK_RULES = "📋 Что важно знать игрокам? Обувь, манишки, длина таймов."
+REMOVE_VALUE = "⏭ Не указывать"
+BACK = "⬅️ Назад"
+OTHER_DAY = "🗓 Другой день"
 
 
 def keep_answer(answer: str, limit: int) -> str:
     """Кнопка, которая оставляет прежний ответ."""
     line = " ".join(answer.split())
-    return f"Оставить: {line if len(line) <= limit else line[: limit - 1] + '…'}"
+    return f"➡️ Оставить: {line if len(line) <= limit else line[: limit - 1] + '…'}"
 
 
-BAD_PLAYERS = f"Нужно целое число от 1 до {config.MAX_PLAYERS_LIMIT}."
-BAD_DAY = "Не понял день. Напиши, например, «{example}», «суббота» или «завтра»."
-DAY_IN_PAST = "Этот день уже прошёл. Напиши другой, например «{example}»."
-DAY_TOO_FAR = "Это слишком далеко. Самый поздний день сейчас: {last}."
-WRONG_WEEKDAY = "Дата и день недели не сходятся: получается «{day}». Какой день нужен?"
-BAD_TIME = "Не понял время. Напиши, например, 19:30 или просто 19."
-BAD_WINDOW = "Не понял промежуток. Напиши, например, 19:00-22:00."
-BAD_PRICE = "Не понял сумму. Напиши только число, например 15000."
-BAD_FIELD = "Ответь кнопкой: есть поле или ещё ищете."
-BAD_MAP_POINT = (
-    "По этому карту не открыть. Нужна ссылка на карту, адрес с номером дома, "
-    "например «Абая 10», или геопозиция."
-)
-MIN_ABOVE_MAX = "Минимум не может быть больше максимума. Напиши другое число."
-OLD_QUESTION = "Этот вопрос уже не актуален."
+# Следом бот повторяет вопрос с примером, поэтому здесь только то, что не так
+BAD_PLAYERS = f"🤔 Нужно целое число от 1 до {config.MAX_PLAYERS_LIMIT}."
+BAD_DAY = "🤔 Не понял день."
+DAY_IN_PAST = "⌛ Этот день уже прошёл."
+DAY_TOO_FAR = "🔭 Слишком далеко. Самый поздний день сейчас: {last}."
+WRONG_WEEKDAY = "🤔 Дата и день недели не сходятся: получается «{day}»."
+BAD_TIME = "🤔 Не понял время."
+BAD_WINDOW = "🤔 Не понял промежуток."
+BAD_PRICE = "🤔 Не понял сумму, нужно только число."
+BAD_FIELD = "👇 Ответь кнопкой."
+BAD_MAP_POINT = "🤔 По этому карту не открыть."
+MIN_ABOVE_MAX = "🤔 Минимум не может быть больше максимума."
+OLD_QUESTION = "⌛ Этот вопрос уже не актуален."
 
-PREVIEW = "Так карточку увидят в чате. Публикуем?"
-PREVIEW_CHANGED = "Так карточка будет выглядеть после изменений. Сохраняем?"
-PUBLISH = "Опубликовать"
-ADD_DETAILS = "Добавить детали"
-CHANGE = "Изменить"
-CANCEL = "Отмена"
-SAVE = "Сохранить"
-CHOOSE_TERM = "Что меняем?"
-CHOOSE_DETAIL = "Что добавим?"
+PREVIEW = "👀 Так карточку увидят в чате. Публикуем?"
+PREVIEW_CHANGED = "👀 Так будет после изменений. Сохраняем?"
+PUBLISH = "🚀 Опубликовать"
+ADD_DETAILS = "➕ Добавить детали"
+CHANGE = "✏️ Изменить"
+CANCEL = "✖️ Отмена"
+SAVE = "💾 Сохранить"
+CHOOSE_TERM = "✏️ Что меняем?"
+CHOOSE_DETAIL = "➕ Что добавим?"
 TERM_BUTTONS = {
-    "has_field": "Поле есть или нет",
-    "min_players": "Минимум людей",
-    "max_players": "Максимум людей",
-    "day": "День",
-    "start": "Время",
-    "end": "До скольки играем",
-    "place": "Место",
-    "map_point": "Точка на карте",
-    "field_price": "Цена поля",
-    "district": "Район",
-    "approx_price": "Цена с человека",
-    "rules": "Правила",
+    "has_field": "🏟 Есть ли поле",
+    "min_players": "👥 Минимум",
+    "max_players": "👥 Максимум",
+    "day": "🗓 День",
+    "start": "🕖 Время",
+    "end": "🏁 До скольки",
+    "place": "📍 Место",
+    "map_point": "🗺 Точка на карте",
+    "field_price": "💰 Цена поля",
+    "district": "📍 Район",
+    "approx_price": "💰 С человека",
+    "rules": "📋 Правила",
 }
-DRAFT_DROPPED = "Хорошо, не публикуем. Если передумаешь, напиши /creategame."
-CHANGES_DROPPED = "Хорошо, всё остаётся как было."
-PUBLISHED = "⚽ Готово, карточка появится в чате «{chat}». Управлять игрой можно здесь."
-CHANGES_SAVED = "Сохранил. Карточки обновятся сами, а о важном напишу всем."
+DRAFT_DROPPED = "👌 Не публикуем. Если передумаешь: /creategame"
+CHANGES_DROPPED = "👌 Всё остаётся как было."
+PUBLISHED = "✅ Карточка появится в чате «{chat}»."
+CHANGES_SAVED = "💾 Сохранил. О важном напишу всем."
 
 
 def too_long(limit: int) -> str:
-    return f"Нужен текст не длиннее {limit} символов."
+    return f"✂️ Нужен текст не длиннее {limit} символов."
 
 
 # Управление игрой
 
-MANAGE = "Управлять игрой"
-MANAGE_TITLE = "Игра {when}."
-MANAGE_EDIT = "Изменить"
-MANAGE_LINK = "Ссылка на игру"
-MANAGE_INVITE = "Позвать другой чат"
-MANAGE_SEARCH = "Пора искать поле"
-MANAGE_CANCEL = "Отменить игру"
-SEARCH_STARTED = "Ищем поле. Спрошу каждого, точно ли он идёт, а на карточке появится «Бронирую я»."
-CANCEL_ASK_REASON = "Почему отменяем игру {when}? Причину увидят все записавшиеся."
+MANAGE = "⚙️ Управлять игрой"
+MANAGE_TITLE = "⚙️ Игра {when}"
+MANAGE_EDIT = "✏️ Изменить"
+MANAGE_LINK = "🔗 Ссылка"
+MANAGE_INVITE = "📣 Позвать другой чат"
+MANAGE_SEARCH = "🔎 Пора искать поле"
+MANAGE_CANCEL = "🚫 Отменить игру"
+SEARCH_STARTED = "🔎 Ищем поле. Спрошу каждого, точно ли он идёт."
+CANCEL_ASK_REASON = "🚫 Почему отменяем игру {when}? Причину увидят все."
 CANCEL_WRITE_REASON = "Выбери или напиши свою."
-CANCEL_REASONS = {"weather": "Плохая погода", "people": "Мало людей", "field": "Нет поля"}
-CANCEL_NO_REASON = "Без причины"
-CANCEL_QUESTION = "Отменить игру {when}? Все записавшиеся получат сообщение."
-CANCEL_REASON = "Причина: {reason}"
-CANCEL_YES = "Да, отменить"
-MANAGE_FINISH = "Закончили"
-FINISHED_BY_AUTHOR = "Игра закрыта."
-CANCELLED_BY_AUTHOR = "Игра отменена. Всем сообщу."
-GAME_LINK = "Ссылка на игру. По ней можно записаться, даже если человека нет в ваших чатах:\n{link}"
+CANCEL_REASONS = {
+    "weather": "🌧 Плохая погода",
+    "people": "👥 Мало людей",
+    "field": "🏟 Нет поля",
+}
+CANCEL_NO_REASON = "🤐 Без причины"
+CANCEL_QUESTION = "🚫 Отменить игру {when}? Напишу всем, кто записался."
+CANCEL_REASON = "💬 Причина: {reason}"
+CANCEL_YES = "🚫 Да, отменить"
+MANAGE_FINISH = "🏁 Закончили"
+FINISHED_BY_AUTHOR = "🏁 Игра закрыта."
+CANCELLED_BY_AUTHOR = "🚫 Игра отменена. Напишу всем."
+GAME_LINK = "🔗 По этой ссылке можно записаться и без общего чата:\n{link}"
 
 # Приглашения
 
-NAMES_WARNING = "Люди из обоих чатов увидят имена друг друга."
+NAMES_WARNING = "👀 Люди из обоих чатов увидят имена друг друга."
 INVITE_CHOOSE = (
-    "Нажми кнопку внизу и выбери чат, который позвать на игру {when}. "
-    "Бот должен быть в этом чате.\n\n" + NAMES_WARNING
+    "📣 Какой чат позвать на игру {when}? Кнопка внизу покажет чаты, где есть бот.\n\n"
+    + NAMES_WARNING
 )
-INVITE_PUBLISHED = "Карточка появится в чате «{chat}». Состав общий."
-INVITE_ASKED = "Спросил автора игры. Если он согласен, карточка появится в чате «{chat}»."
+INVITE_PUBLISHED = "✅ Карточка появится в чате «{chat}». Состав общий."
+INVITE_ASKED = "⏳ Спросил автора. Если согласится, карточка появится в чате «{chat}»."
 INVITE_REQUEST = (
     "👋 {inviter} зовёт на твою игру {when} чат «{chat}». Разрешить?\n\n" + NAMES_WARNING
 )
-INVITE_APPROVE = "Разрешить"
-INVITE_REJECT = "Отклонить"
-INVITE_APPROVED = "Карточка появится в чате «{chat}»."
-INVITE_REJECTED = "Чат «{chat}» не позвали."
+INVITE_APPROVE = "✅ Разрешить"
+INVITE_REJECT = "❌ Отклонить"
+INVITE_APPROVED = "✅ Карточка появится в чате «{chat}»."
+INVITE_REJECTED = "👌 Чат «{chat}» не позвали."
 
 # Бронь поля
 
-BOOKING_START = "🏟 Бронь за тобой до {until}. Как забронируешь поле, напиши его название или адрес."
-BOOKING_CONFIRMED = "Точно идут"
-BOOKING_UNANSWERED = "Не ответили"
-BOOKING_WISHES = "Хотели играть: {window}"
-BOOKING_ASK_START = "Во сколько начало? Напиши, например 19:30. Договаривались на {window}."
-BOOKING_READY = "Проверь и сохрани, после этого всем придёт сообщение."
-BOOKING_SAVE = "Сохранить"
-BOOKING_ADD_END = "Указать, до скольки"
-BOOKING_ADD_MAP_POINT = "Указать точку на карте"
-BOOKING_SAVED = "🏟 Поле записал, всем сообщу. Если бронь сорвётся, нажми кнопку ниже."
-BOOKING_GIVEN_UP = "Бронь снята."
-OBJECTED = "Понял, тебя не ждём."
+BOOKING_START = "🏟 Бронь за тобой до {until}. Когда забронируешь, напиши название поля или адрес."
+BOOKING_CONFIRMED = "✅ Точно идут"
+BOOKING_UNANSWERED = "🤔 Ждём ответа"
+BOOKING_WISHES = "🕖 Хотели: {window}"
+BOOKING_ASK_START = "🕖 Во сколько начало? Например, 19:30. Хотели: {window}."
+BOOKING_READY = "👀 Проверь и сохрани, после этого напишу всем."
+BOOKING_SAVE = "💾 Сохранить"
+BOOKING_ADD_END = "🏁 До скольки"
+BOOKING_ADD_MAP_POINT = "🗺 Точка на карте"
+BOOKING_SAVED = "🏟 Поле записал, напишу всем. Если бронь сорвётся, жми кнопку ниже."
+BOOKING_GIVEN_UP = "👌 Бронь снята."
+OBJECTED = "👌 Понял, тебя не ждём."
 
 # Карточка
 
 STATUS_TITLES = {
-    GameStatus.RECRUITING: "Набираем состав",
-    GameStatus.GATHERING: "Собираем людей. Поле ищем",
-    GameStatus.FIELD_SEARCH: "Люди есть, ищем поле",
-    GameStatus.CONFIRMED: "Игра собралась",
-    GameStatus.FINISHED: "Игра прошла",
-    GameStatus.CANCELLED: "Игра отменена",
+    GameStatus.RECRUITING: "⚽ <b>Набираем состав</b>",
+    GameStatus.GATHERING: "⚽ <b>Собираем людей, ищем поле</b>",
+    GameStatus.FIELD_SEARCH: "🔎 <b>Люди есть, ищем поле</b>",
+    GameStatus.CONFIRMED: "🎉 <b>Игра собралась</b>",
+    GameStatus.FINISHED: "🏁 <b>Игра прошла</b>",
+    GameStatus.CANCELLED: "🚫 <b>Игра отменена</b>",
 }
 CARD_DEMO = "демо"
-CARD_FULL = "ЗАПОЛНЕНО"
-CARD_WHEN = "Когда"
-CARD_UNTIL = "До скольки"
+CARD_FULL = "🔒 <b>ЗАПОЛНЕНО</b>"
+CARD_WHEN = "🗓"
+CARD_UNTIL = "🏁 До"
 CARD_UNTIL_ANY = "как пойдёт"
-CARD_PLACE = "Место"
-CARD_DISTRICT = "Район"
-CARD_PRICE = "Поле"
-CARD_APPROX_PRICE = "С человека"
-CARD_RULES = "Правила"
-CARD_QUEUE = "Лист ожидания"
-CARD_DECLINED = "Отказались"
-CARD_LATE = "подойдёт позже"
-CARD_UNANSWERED = "не ответил"
-CARD_BUTTON_JOIN = "Иду"
-CARD_BUTTON_QUEUE = "В лист ожидания"
-CARD_BUTTON_DECLINE = "Не смогу"
-CARD_BUTTON_ADD_GUEST = "+1"
-CARD_BUTTON_REMOVE_GUEST = "−1"
-CARD_BUTTON_BOOK = "Бронирую я"
-CARD_BUTTON_GIVE_UP = "Отказаться от брони"
-CARD_BOOKING = "Поле бронирует {name}, ждём до {until}"
-CARD_BUTTON_MAP = "Открыть на карте"
-CARD_BUTTON_INVITE = "Позвать из другого чата"
+CARD_PLACE = "📍"
+CARD_DISTRICT = "📍 Район:"
+CARD_PRICE = "💰"
+CARD_RULES = "📋"
+CARD_GOING = "Идут"
+CARD_QUEUE = "⏳ <b>Лист ожидания</b>"
+CARD_DECLINED = "❌ <b>Отказались</b>"
+CARD_LATE = "🏃 подойдёт позже"
+CARD_UNANSWERED = "🤔 ждём ответа"
+CARD_BUTTON_JOIN = "✅ Иду"
+CARD_BUTTON_QUEUE = "⏳ В лист ожидания"
+CARD_BUTTON_DECLINE = "❌ Не смогу"
+CARD_BUTTON_ADD_GUEST = "➕ Гость"
+CARD_BUTTON_REMOVE_GUEST = "➖ Гость"
+CARD_BUTTON_BOOK = "🏟 Бронирую я"
+CARD_BUTTON_GIVE_UP = "↩️ Отказаться от брони"
+CARD_BOOKING = "⏳ Поле бронирует {name}, ждём до {until}"
+CARD_BUTTON_MAP = "🗺 Открыть на карте"
+CARD_BUTTON_INVITE = "📣 Позвать другой чат"
 CARD_EMPTY = "Пока никто не записался"
 CARD_NOBODY = "Никто не записался"
 
 
 def game_button(when: datetime, place: str | None) -> str:
     """Подпись кнопки в списке игр."""
-    return moment(when) if place is None else f"{moment(when)}, {place[:30]}"
+    return f"⚽ {moment(when)}" + ("" if place is None else f", {place[:30]}")
 
 
 def share_now(value: int) -> str:
@@ -315,7 +312,7 @@ def share(value: int) -> str:
 
 
 def approx_price(value: int) -> str:
-    return f"примерно {money(value)}"
+    return f"примерно {money(value)} с человека"
 
 
 def squad_size(people: int) -> str:
@@ -324,11 +321,11 @@ def squad_size(people: int) -> str:
 
 
 def people_line(people: int, minimum: int | None, maximum: int | None) -> str:
-    """«8 из 12, минимум 10». Что не имеет значения, не показывается."""
+    """«Идут: 8 из 12, минимум 10». Что не имеет значения, не показывается."""
     if maximum is not None:
-        line = f"{people} из {maximum}"
+        line = f"{CARD_GOING}: {people} из {maximum}"
     elif people:
-        line = count(people, "идёт", "идут", "идут")
+        line = f"{CARD_GOING}: {people}"
     else:
         line = CARD_EMPTY
     return line if minimum is None else f"{line}, минимум {minimum}"
@@ -358,70 +355,65 @@ def reply(result: Reply) -> str:
         if result.max_players is not None
         else count(result.people, "человек", "человека", "человек")
     )
+    guests = count(result.guests, "гость", "гостя", "гостей") if result.guests else "никого"
     match result.outcome:
         case Outcome.JOINED:
-            return f"Ты в составе! Сейчас {going}."
+            return f"✅ Ты в составе! Сейчас {going}."
         case Outcome.ALREADY_IN:
-            return "Ты уже в составе."
+            return "✅ Ты уже в составе."
         case Outcome.QUEUED:
-            return (
-                f"Ты в листе ожидания, номер {result.position}. "
-                "Как только освободится место, запишу тебя и напишу."
-            )
+            return f"⏳ Ты в листе ожидания, номер {result.position}. Освободится место, напишу."
         case Outcome.ALREADY_QUEUED:
-            return f"Ты уже в листе ожидания, номер {result.position}."
+            return f"⏳ Ты уже в листе ожидания, номер {result.position}."
         case Outcome.GUEST_ADDED:
-            guests = count(result.guests, "гость", "гостя", "гостей")
-            return f"Записал. С тобой {guests}."
+            return f"➕ С тобой {guests}."
         case Outcome.GUEST_REMOVED:
-            if not result.guests:
-                return "Убрал. Теперь ты один."
-            return f"Убрал. С тобой {count(result.guests, 'гость', 'гостя', 'гостей')}."
+            return f"➖ С тобой {guests}."
         case Outcome.DECLINED:
-            return "Понял, тебя не ждём. Если передумаешь, нажми «Иду»."
+            return "👌 Понял, тебя не ждём. Если передумаешь, жми «Иду»."
         case Outcome.ALREADY_DECLINED:
-            return "Уже отметил, что тебя не будет."
+            return "👌 Уже отмечено, что тебя не будет."
         case Outcome.CONFIRMED:
-            return "Отлично, ждём тебя!"
+            return "🙌 Отлично, ждём тебя!"
 
 
 REFUSALS = {
-    Reason.GAME_NOT_FOUND: "Такой игры нет. Проверь ссылку.",
-    Reason.GAME_CANCELLED: "Эту игру отменили.",
-    Reason.GAME_FINISHED: "Эта игра уже прошла.",
-    Reason.GAME_CHANGED: "Условия игры изменились. Посмотри карточку и нажми ещё раз.",
-    Reason.NO_ACCESS: "Эта игра не из твоих чатов. Попроси ссылку у автора.",
-    Reason.NOT_AUTHOR: "Это может только автор игры.",
-    Reason.NOT_IN_SQUAD: "Тебя нет в составе. Сначала нажми «Иду» на карточке.",
-    Reason.FULL: "Заполнено. Можно встать в лист ожидания кнопкой на карточке.",
-    Reason.NO_GUESTS: "С тобой никого нет.",
-    Reason.QUEUE_WITHOUT_GUESTS: "Гостей можно добавить, когда попадёшь в состав.",
-    Reason.CHAT_NOT_FOUND: "Не нашёл этот чат. Проверь, что бот в нём, и напиши там /creategame.",
-    Reason.MIN_ABOVE_MAX: "Минимум не может быть больше максимума.",
-    Reason.START_IN_PAST: "Это время уже прошло. Выбери другое.",
+    Reason.GAME_NOT_FOUND: "🤷 Такой игры нет. Проверь ссылку.",
+    Reason.GAME_CANCELLED: "🚫 Эту игру отменили.",
+    Reason.GAME_FINISHED: "🏁 Эта игра уже прошла.",
+    Reason.GAME_CHANGED: "📝 Условия изменились. Посмотри карточку и нажми ещё раз.",
+    Reason.NO_ACCESS: "🔒 Эта игра не из твоих чатов. Попроси ссылку у автора.",
+    Reason.NOT_AUTHOR: "🔒 Это может только автор игры.",
+    Reason.NOT_IN_SQUAD: "🤷 Тебя нет в составе. Сначала нажми «Иду» на карточке.",
+    Reason.FULL: "🔒 Заполнено. Можно встать в лист ожидания.",
+    Reason.NO_GUESTS: "🤷 С тобой никого нет.",
+    Reason.QUEUE_WITHOUT_GUESTS: "⏳ Гостей можно добавить, когда попадёшь в состав.",
+    Reason.CHAT_NOT_FOUND: "🤷 Не нашёл этот чат. Добавь туда бота и напиши /creategame.",
+    Reason.MIN_ABOVE_MAX: MIN_ABOVE_MAX,
+    Reason.START_IN_PAST: "⌛ Это время уже прошло. Выбери другое.",
     Reason.WINDOW_TOO_SOON: (
-        f"До начала меньше {config.GATHERING_MIN_LEAD.seconds // 3600} часов: "
-        "найти поле уже не успеть. Выбери другое время."
+        f"⌛ До начала меньше {config.GATHERING_MIN_LEAD.seconds // 3600} часов, "
+        "поле найти не успеть. Выбери другое время."
     ),
-    Reason.MAX_BELOW_SQUAD: "Записалось уже больше людей. Выбери максимум побольше.",
-    Reason.NOTHING_CHANGED: "Ничего не изменилось.",
-    Reason.INVITE_EXISTS: "Этот чат уже участвует в игре.",
-    Reason.INVITE_PENDING: "Этот чат уже позвали, ждём ответа автора.",
-    Reason.INVITE_REJECTED: "Автор уже отказал этому чату.",
-    Reason.TOO_MANY_CHATS: f"На игру можно позвать не больше {config.MAX_CHATS_PER_GAME} чатов.",
-    Reason.INVITE_ANSWERED: "Ответ на это приглашение уже есть.",
-    Reason.NOT_GATHERING: "Поле уже ищем.",
-    Reason.MINIMUM_DECIDES: "Поле начнём искать сами, как только наберётся минимум.",
-    Reason.NOBODY_SIGNED_UP: "Пока никто не записался.",
+    Reason.MAX_BELOW_SQUAD: "👥 Записалось уже больше людей. Выбери максимум побольше.",
+    Reason.NOTHING_CHANGED: "🤷 Ничего не изменилось.",
+    Reason.INVITE_EXISTS: "👌 Этот чат уже участвует в игре.",
+    Reason.INVITE_PENDING: "⏳ Этот чат уже позвали, ждём ответа автора.",
+    Reason.INVITE_REJECTED: "❌ Автор уже отказал этому чату.",
+    Reason.TOO_MANY_CHATS: f"✋ На игру можно позвать не больше {config.MAX_CHATS_PER_GAME} чатов.",
+    Reason.INVITE_ANSWERED: "👌 Ответ на это приглашение уже есть.",
+    Reason.NOT_GATHERING: "🔎 Поле уже ищем.",
+    Reason.MINIMUM_DECIDES: "👥 Поле начнём искать, как только наберётся минимум.",
+    Reason.NOBODY_SIGNED_UP: "🤷 Пока никто не записался.",
     Reason.NOT_ENOUGH_PEOPLE: (
-        "Пока искали поле, людей стало меньше минимума. Бронь не записал, снова собираем состав."
+        "👥 Людей стало меньше минимума. Бронь не записал, снова собираем состав."
     ),
-    Reason.NOT_SEARCHING: "Поле сейчас искать не нужно.",
-    Reason.BOOKING_TAKEN: "Поле уже бронирует другой игрок. Если не успеет, кнопка появится снова.",
-    Reason.BOOKING_EXPIRED: "Время брони вышло. Нажми «Бронирую я» на карточке ещё раз.",
-    Reason.NOT_BOOKER: "Поле бронирует другой человек.",
-    Reason.GAME_STARTED: "Игра уже началась.",
-    Reason.GAME_NOT_STARTED: "Игра ещё не началась.",
+    Reason.NOT_SEARCHING: "👌 Поле сейчас искать не нужно.",
+    Reason.BOOKING_TAKEN: "⏳ Поле уже бронирует другой игрок. Если не успеет, кнопка вернётся.",
+    Reason.BOOKING_EXPIRED: "⌛ Время брони вышло. Нажми «Бронирую я» на карточке ещё раз.",
+    Reason.NOT_BOOKER: "🔒 Поле бронирует другой человек.",
+    Reason.GAME_STARTED: "⚽ Игра уже началась.",
+    Reason.GAME_NOT_STARTED: "⏳ Игра ещё не началась.",
 }
 
 
@@ -430,61 +422,50 @@ def alert(place: str) -> str:
     return f"⚠️ Сбой в боте: {escape(place, quote=False)}. Подробности в журнале."
 
 
-FAILURE = "Что-то сломалось, я уже записал ошибку. Попробуй ещё раз чуть позже."
+FAILURE = "🛠 Что-то сломалось, ошибку записал. Попробуй чуть позже."
 
 # Уведомления
 
-GATHERED = "🎉 Игра собралась! {when}. {people}."
-CHANGED = "📝 Игра изменилась."
-CONFIRM_CHANGE = (
-    "📝 Игра изменилась, проверь, подходит ли тебе. Ответь до {deadline}, иначе место освободится."
-)
-CONFIRM_LAST_CALL = (
-    "⏳ Ждём ответа до {deadline}: идёшь на игру {when}? Не ответишь, место отдадим другим."
-)
-PROMOTED = "🎉 Место освободилось, ты в составе! Игра {when}. Если не сможешь, нажми «Не смогу»."
+GATHERED = "🎉 Игра собралась!\n🗓 {when}\n✅ {people}"
+CHANGED = "📝 Игра изменилась"
+CONFIRM_CHANGE = "📝 Игра изменилась. Тебе подходит? Ответь до {deadline}, иначе место освободится."
+CONFIRM_LAST_CALL = "⏳ Идёшь на игру {when}? Ответь до {deadline}, иначе место отдадим другим."
+PROMOTED = "🎉 Место освободилось, ты в составе!\n🗓 {when}"
 SEAT_LOST = (
-    "Ответа так и не было, поэтому место на игру {when} освободилось. "
-    "Если всё-таки идёшь, нажми «Иду» на карточке."
+    "⌛ Ответа не было, и место на игру {when} освободилось. Идёшь? Нажми «Иду» на карточке."
 )
-CANCELLED = "Игра {when} отменена."
-FIELD_FOUND = "🏟 Поле найдено, играем! {when}."
-FIELD_LOST = "🔎 Бронь сорвалась, снова ищем поле. Состав сохраняется."
-FIELD_LOST_SHORT = "🔎 Бронь сорвалась. Сначала соберём людей, потом найдём другое поле."
+CANCELLED = "🚫 Игра {when} отменена."
+FIELD_FOUND = "🏟 Поле найдено, играем!\n🗓 {when}"
+FIELD_LOST = "🔎 Бронь сорвалась, снова ищем поле. Состав прежний."
+FIELD_LOST_SHORT = "🔎 Бронь сорвалась. Сначала соберём людей, потом найдём поле."
 CONFIRM_SQUAD = "⚽ Людей хватает, ищем поле на {when}. Точно идёшь?"
-CONFIRM_SQUAD_YES = "Да"
-BOOKING_OBJECTION = "🏟 Поле нашли, но не совсем так, как хотели."
-BOOKING_DEARER = "Выходит {share} с человека, а думали {approx}."
-BOOKING_OTHER_TIME = "Начало {when}, а хотели {window}."
-BOOKING_STAY = "Если всё в порядке, ничего нажимать не нужно."
-BOOKING_OBJECT = "Не подходит"
-DEADLINE = (
-    "⏳ Поле на {when} так и не нашли. Перенести на другой день или отменить? "
-    "Если не ответишь за час, игра отменится."
-)
-DEADLINE_OTHER_DAY = "Другой день"
-REMINDER = "⏰ Напоминаю: игра {when}. Будешь?"
-SHORTAGE_INVITE = (
-    "🔎 На игру {when} пока набралось {people} из {minimum} нужных. Позвать другой чат?"
-)
+CONFIRM_SQUAD_YES = "✅ Да"
+BOOKING_OBJECTION = "🏟 Поле нашли, но не совсем как хотели:"
+BOOKING_DEARER = "💰 {share} с человека, а думали {approx}"
+BOOKING_OTHER_TIME = "🕖 {when}, а хотели {window}"
+BOOKING_STAY = "👌 Если всё в порядке, ничего не нажимай."
+BOOKING_OBJECT = "❌ Не подходит"
+DEADLINE = "⏳ Поле на {when} так и не нашли. Перенести или отменить? Через час игра отменится."
+DEADLINE_OTHER_DAY = "🗓 Другой день"
+REMINDER = "⏰ Игра {when}. Будешь?"
+SHORTAGE_INVITE = "🔎 На игру {when} набралось {people} из {minimum}. Позвать другой чат?"
 SHORTAGE_NOTICE = (
-    "🔎 Скоро игра {when}, а набралось {people} из {minimum} нужных. "
-    "Она всё равно состоится, если ты её не отменишь."
+    "🔎 Скоро игра {when}, а набралось {people} из {minimum}. Она состоится, если не отменишь."
 )
-SHORTAGE_INVITE_BUTTON = "Позвать ещё"
-REMINDERS_MUTE = "Не напоминать"
-REMINDERS_OFF = "Напоминания выключены. Включить снова: /reminders."
-REMINDERS_ON = "Напоминания включены: за день и за два часа до игры."
-CONFIRM_YES = "Буду"
-CONFIRM_NO = "Не смогу"
+SHORTAGE_INVITE_BUTTON = "📣 Позвать ещё"
+REMINDERS_MUTE = "🔕 Не напоминать"
+REMINDERS_OFF = "🔕 Напоминания выключены. Включить: /reminders"
+REMINDERS_ON = "🔔 Напоминания включены: за день и за два часа до игры."
+CONFIRM_YES = "✅ Буду"
+CONFIRM_NO = "❌ Не смогу"
 NOT_SET = "не указано"
 CHANGE_LABELS = {
-    "window_start": "Начало промежутка",
-    "window_end": "Конец промежутка",
-    "starts_at": "Начало",
-    "ends_at": "До скольки",
-    "place": "Место",
-    "district": "Район",
-    "field_price": "Поле целиком",
-    "approx_price": "С человека",
+    "window_start": "🕖 С",
+    "window_end": "🕖 До",
+    "starts_at": CARD_WHEN,
+    "ends_at": CARD_UNTIL,
+    "place": CARD_PLACE,
+    "district": CARD_DISTRICT,
+    "field_price": "💰 Поле:",
+    "approx_price": "💰 С человека:",
 }

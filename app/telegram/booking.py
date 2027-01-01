@@ -32,7 +32,7 @@ def ask_place_text(view: GameView) -> str:
         texts.BOOKING_WISHES.format(window=wanted(view)),
     ]
     if view.approx_price is not None:
-        lines.append(f"{texts.CARD_APPROX_PRICE}: {texts.approx_price(view.approx_price)}")
+        lines.append(f"{texts.CARD_PRICE} {texts.approx_price(view.approx_price)}")
     for title, unanswered in ((texts.BOOKING_CONFIRMED, False), (texts.BOOKING_UNANSWERED, True)):
         names = [
             texts.name(player.name) + (f" +{player.guests}" if player.guests else "")
@@ -47,20 +47,19 @@ def ask_place_text(view: GameView) -> str:
 
 
 def ready_text(booked: BookedField, price: int | None) -> str:
-    cost = f"{texts.CARD_PRICE}: {texts.money(booked.field_price)}"
+    cost = f"{texts.CARD_PRICE} {texts.money(booked.field_price)}"
     if price is not None:
         cost += f", {texts.share_now(price)}"
-    until = texts.CARD_UNTIL_ANY if booked.ends_at is None else texts.clock_time(booked.ends_at)
-    return "\n".join(
-        [
-            texts.BOOKING_READY,
-            "",
-            f"{texts.CARD_PLACE}: {texts.text(booked.place)}",
-            f"{texts.CARD_WHEN}: {texts.moment(booked.starts_at)}",
-            f"{texts.CARD_UNTIL}: {until}",
-            cost,
-        ]
-    )
+    lines = [
+        texts.BOOKING_READY,
+        "",
+        f"{texts.CARD_WHEN} {texts.moment(booked.starts_at)}",
+        f"{texts.CARD_PLACE} {texts.text(booked.place)}",
+        cost,
+    ]
+    if booked.ends_at is not None:
+        lines.insert(3, f"{texts.CARD_UNTIL} {texts.clock_time(booked.ends_at)}")
+    return "\n".join(lines)
 
 
 def booking_keyboard(game_id: int) -> InlineKeyboardMarkup:

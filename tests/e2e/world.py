@@ -161,7 +161,7 @@ class World:
     ) -> None:
         for number in (minimum, maximum):
             if number is None:
-                await author.presses(author.dm, "Не имеет значения")
+                await author.presses(author.dm, "Не важно")
             else:
                 await author.writes(str(number))
         await author.sends_callback(author.dm, f"a:day:{day}")

@@ -26,10 +26,9 @@ async def test_game_is_created_in_a_dialog_and_shown_in_the_chat(world: World) -
 
     card = world.telegram.last(office.id)
     assert "Набираем состав" in card.text
-    assert "Когда: пт, 15 января, 19:00" in card.text
-    assert "До скольки: как пойдёт" in card.text
+    assert "🗓 пт, 15 января, 19:00" in card.text
     assert "0 из 12, минимум 10" in card.text
-    assert card.buttons == ["Иду", "Не смогу", "+1", "−1", "Позвать из другого чата"]
+    assert card.buttons == ["Иду", "Не смогу", "Гость", "Гость", "Позвать другой чат"]
     assert "чате «Офис»" in vasya.dm.text
 
 
@@ -42,10 +41,10 @@ async def test_details_are_shown_on_the_card(world: World) -> None:
         end="01:00",
         rules="Без шипов",
     )
-    assert "Место: Арена &lt;у дома&gt; &amp; Co" in card.text
-    assert "Поле: 15 000 ₸" in card.text
-    assert "До скольки: 01:00" in card.text
-    assert "Правила: Без шипов" in card.text
+    assert "📍 Арена &lt;у дома&gt; &amp; Co" in card.text
+    assert "💰 15 000 ₸" in card.text
+    assert "🏁 До 01:00" in card.text
+    assert "📋 Без шипов" in card.text
 
 
 async def test_author_marks_the_place_on_the_map(world: World) -> None:
@@ -63,7 +62,7 @@ async def test_author_marks_the_place_on_the_map(world: World) -> None:
     assert vasya.dm.url("Открыть на карте") == link
     await vasya.presses(vasya.dm, "Сохранить")
     assert card.url("Открыть на карте") == link
-    assert "Место: Поле за школой" in card.text
+    assert "📍 Поле за школой" in card.text
 
     # Новое место: прежняя точка не подходит, и бот сразу спрашивает другую
     await vasya.presses(vasya.dm, "Изменить")
@@ -106,7 +105,8 @@ async def test_wrong_answer_is_explained_and_nothing_is_lost(world: World) -> No
     assert "Минимум не может быть больше максимума" in vasya.dm.text
     await vasya.writes("12")
     await vasya.writes("когда-нибудь")
-    assert "Не понял день. Напиши, например, «23 января»" in vasya.dm.text
+    assert "Не понял день" in vasya.dm.text
+    assert "«23 января»" in vasya.dm.text
     await vasya.writes("пт, 16 января")
     assert "получается «сб, 16 января»" in vasya.dm.text
     await vasya.writes("12 января")
@@ -130,7 +130,7 @@ async def test_dialog_survives_restart_and_expires_in_a_day(world: World) -> Non
     await vasya.presses(vasya.dm, "Да, есть")
     world.restart()
     await vasya.writes("10")
-    assert "максимум" in vasya.dm.text
+    assert "Максимум" in vasya.dm.text
 
     world.clock.advance(hours=24)
     assert "не актуален" in await vasya.presses(vasya.dm, "12")
@@ -160,17 +160,17 @@ async def test_preview_can_be_changed_or_dropped(world: World) -> None:
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     await vasya.presses(vasya.dm, "Да, есть")
     for _ in range(2):
-        await vasya.presses(vasya.dm, "Не имеет значения")
+        await vasya.presses(vasya.dm, "Не важно")
     await vasya.sends_callback(vasya.dm, "a:day:2027-01-15")
     await vasya.writes("19.00")
     await vasya.presses(vasya.dm, "Изменить")
-    await vasya.presses(vasya.dm, "Поле есть или нет")
+    await vasya.presses(vasya.dm, "Есть ли поле")
     await vasya.presses(vasya.dm, "Нет, ещё ищем")
     await vasya.writes("с 20 до 23")
-    assert "Поле ищем" in vasya.dm.text
-    assert "пт, 15 января, с 20:00 до 23:00" in vasya.dm.text
+    assert "ищем поле" in vasya.dm.text
+    assert "пт, 15 января, 20:00–23:00" in vasya.dm.text
     await vasya.presses(vasya.dm, "Отмена")
-    assert "не публикуем" in vasya.dm.text
+    assert "Не публикуем" in vasya.dm.text
     assert len(world.telegram.screens(office.id)) == 1
 
 
@@ -194,7 +194,7 @@ async def test_gathering_needs_three_hours_before_the_window(world: World) -> No
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     await vasya.presses(vasya.dm, "Нет, ещё ищем")
     for _ in range(2):
-        await vasya.presses(vasya.dm, "Не имеет значения")
+        await vasya.presses(vasya.dm, "Не важно")
     await vasya.sends_callback(vasya.dm, "a:day:2027-01-13")
     await vasya.writes("14:59-17:00")
     assert "меньше 3 часов" in vasya.dm.text

@@ -73,7 +73,7 @@ async def test_telegram_failure_only_delays(world: World, failure: object, kind:
     await world.wait(minutes=2)
     assert "Игра отменена" in card.text
     assert [screen.text for screen in world.telegram.screens(petya.id)].count(
-        "Игра пт, 15 января, 19:00 отменена."
+        "🚫 Игра пт, 15 января, 19:00 отменена."
     ) == 1
 
 

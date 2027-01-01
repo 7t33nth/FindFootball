@@ -16,7 +16,7 @@ async def test_demo_shows_four_different_games(pitch: Field) -> None:
     assert "Поле бронирует" in gathering
     assert "Игра прошла" in played
     assert "В составе 9 человек" in played
-    assert "Поле: 20 000 ₸, по 2 223 ₸ с человека" in played
+    assert "💰 20 000 ₸, по 2 223 ₸ с человека" in played
 
 
 async def test_demo_can_be_repeated_and_leaves_real_data_alone(pitch: Field) -> None:

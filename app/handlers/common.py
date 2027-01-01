@@ -44,9 +44,7 @@ class DeleteButton(CallbackData, prefix="x"):
 
 async def start(message: Message, bot: Bot, bot_name: str) -> None:
     me = await bot.me()
-    await message.answer(
-        texts.START.format(name=escape(bot_name or me.first_name), username=me.username)
-    )
+    await message.answer(texts.START.format(name=escape(bot_name or me.first_name)))
 
 
 async def greet(message: Message, bot: Bot) -> None:

@@ -23,12 +23,12 @@ async def test_author_walks_back_to_the_first_question_and_returns(world: World)
     for answer in ("10", "12", "пт, 15 января", "19:30"):
         await vasya.writes(answer)
     assert "0 из 12, минимум 10" in vasya.dm.text
-    for question in ("Во сколько", "В какой день", "максимум", "минимум", "Поле уже есть"):
+    for question in ("Во сколько", "В какой день", "Максимум", "Минимум", "Поле уже есть"):
         await back(vasya)
         assert question in vasya.dm.text
     assert "Назад" not in vasya.dm.buttons
 
-    for kept in ("Да, есть", "10", "12", "пт, 15 января", "19:30"):
+    for kept in ("✅ Да, есть", "10", "12", "пт, 15 января", "19:30"):
         await vasya.presses(vasya.dm, f"Оставить: {kept}")
     assert "0 из 12, минимум 10" in vasya.dm.text
     assert "пт, 15 января, 19:30" in vasya.dm.text
@@ -43,7 +43,7 @@ async def test_answers_can_be_changed_on_the_way(world: World) -> None:
     await back(vasya)
     # Прежний максимум меньше нового минимума: его нельзя оставить, но и минимум он не держит
     await vasya.writes("14")
-    assert "максимум" in vasya.dm.text
+    assert "Максимум" in vasya.dm.text
     assert not any("Оставить" in button for button in vasya.dm.buttons)
     await vasya.writes("16")
     await vasya.writes("15 января")
@@ -61,9 +61,9 @@ async def test_other_kind_of_game_asks_the_time_again(world: World) -> None:
     await vasya.presses(vasya.dm, "Нет, ещё ищем")
     for _ in range(3):
         await vasya.presses(vasya.dm, "Оставить")
-    assert "промежуток" in vasya.dm.text
+    assert "Когда удобно" in vasya.dm.text
     await vasya.presses(vasya.dm, "19:00–22:00")
-    assert "с 19:00 до 22:00" in vasya.dm.text
+    assert "19:00–22:00" in vasya.dm.text
     await back(vasya)
     assert "Оставить: 19:00–22:00" in vasya.dm.buttons
 
@@ -82,7 +82,7 @@ async def test_back_from_a_detail_leads_to_the_list(world: World) -> None:
     await back(vasya)
     assert "Что добавим?" in vasya.dm.text
     await back(vasya)
-    assert "Место: Арена" in vasya.dm.text
+    assert "📍 Арена" in vasya.dm.text
     await vasya.presses(vasya.dm, "Опубликовать")
 
 
@@ -104,7 +104,7 @@ async def test_author_leaves_editing_without_changes(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
     card = await world.new_game(vasya, office)
     await vasya.presses(vasya.dm, "Изменить")
-    await vasya.presses(vasya.dm, "Минимум людей")
+    await vasya.presses(vasya.dm, "Минимум")
     await back(vasya)
     assert "Что меняем?" in vasya.dm.text
     await back(vasya)
@@ -134,8 +134,8 @@ async def test_chat_choice_can_be_closed_or_repeated(world: World) -> None:
     await vasya.shares_chat(-1, office)
     await back(vasya)
     assert "В каком чате" in vasya.dm.text
-    assert vasya.dm.markup.keyboard[1][0].text == "Назад"
-    await vasya.writes("Назад")
+    assert vasya.dm.markup.keyboard[1][0].text == "⬅️ Назад"
+    await vasya.writes("⬅️ Назад")
     assert vasya.dm.markup.remove_keyboard is True
 
 
@@ -147,12 +147,12 @@ async def test_booker_walks_back(world: World) -> None:
     await petya.opens(world.telegram.of(AnswerCallbackQuery)[-1].url)
     for answer in ("Арена", "19:30", "15000"):
         await petya.writes(answer)
-    await petya.presses(petya.dm, "Указать точку на карте")
+    await petya.presses(petya.dm, "Точка на карте")
     await petya.writes("Абая 10")
-    await petya.presses(petya.dm, "Указать, до скольки")
+    await petya.presses(petya.dm, "До скольки")
     await back(petya)
     assert "Арена" in petya.dm.text
-    for question, kept in (("Сколько стоит", "15 000 ₸"), ("Во сколько", "19:30")):
+    for question, kept in (("стоит всё поле", "15 000 ₸"), ("Во сколько", "19:30")):
         await back(petya)
         assert question in petya.dm.text
         assert f"Оставить: {kept}" in petya.dm.buttons

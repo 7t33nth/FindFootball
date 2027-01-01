@@ -46,7 +46,7 @@ async def test_author_changes_their_mind(world: World) -> None:
     await author.writes("п" * 201)
     assert "не длиннее 200" in author.dm.text
     await author.presses(author.dm, "Назад")
-    assert "Ссылка на игру" in " ".join(author.dm.buttons)
+    assert "Ссылка" in author.dm.buttons
     await author.writes("Дождь")
     assert "Не понял" in author.dm.text
     assert "Игра отменена" not in card.text

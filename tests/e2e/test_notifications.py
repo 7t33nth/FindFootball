@@ -12,21 +12,21 @@ async def test_reminder_survives_a_restart_and_comes_once(world: World) -> None:
 
     world.restart()
     await world.wait(days=1, hours=8)
-    reminders = [s for s in world.telegram.screens(petya.id) if "Напоминаю" in s.text]
+    reminders = [s for s in world.telegram.screens(petya.id) if "⏰" in s.text]
     assert len(reminders) == 1
-    assert "игра пт, 15 января, 19:00" in reminders[0].text
-    assert "Место: Арена" in reminders[0].text
+    assert "Игра пт, 15 января, 19:00" in reminders[0].text
+    assert "📍 Арена" in reminders[0].text
     assert "с человека" not in reminders[0].text
 
     world.restart()
     await world.tick()
-    assert len([s for s in world.telegram.screens(petya.id) if "Напоминаю" in s.text]) == 1
+    assert len([s for s in world.telegram.screens(petya.id) if "⏰" in s.text]) == 1
 
     await world.wait(hours=22)
-    assert "Поле: 9 000 ₸, сейчас по 9 000 ₸ с человека" in petya.dm.text
-    assert await petya.presses(petya.dm, "Буду") == "Отлично, ждём тебя!"
+    assert "💰 9 000 ₸, сейчас по 9 000 ₸ с человека" in petya.dm.text
+    assert await petya.presses(petya.dm, "Буду") == "🙌 Отлично, ждём тебя!"
     await petya.presses(petya.dm, "Не смогу")
-    assert "Отказались:\n• Петя" in card.text
+    assert "Отказались</b>:\n• Петя" in card.text
 
 
 async def test_players_who_never_wrote_to_the_bot_are_reminded_together(world: World) -> None:
@@ -49,7 +49,7 @@ async def test_blocked_bot_switches_the_reminder_to_a_mention(world: World) -> N
     await petya.presses(card, "Иду")
     world.telegram.fail_chat(petya.id, forbidden)
     await world.wait(days=1, hours=8)
-    assert world.telegram.last(office.id).text.startswith("@petya\n⏰ Напоминаю")
+    assert world.telegram.last(office.id).text.startswith("@petya\n⏰ Игра")
 
 
 async def test_reminders_are_muted_in_one_tap_and_return_by_command(world: World) -> None:
@@ -60,7 +60,7 @@ async def test_reminders_are_muted_in_one_tap_and_return_by_command(world: World
     await world.wait(days=1, hours=8)
     assert "выключены" in await petya.presses(petya.dm, "Не напоминать")
     await world.wait(hours=22)
-    assert len([s for s in world.telegram.screens(petya.id) if "Напоминаю" in s.text]) == 1
+    assert len([s for s in world.telegram.screens(petya.id) if "⏰" in s.text]) == 1
     await petya.writes("/reminders")
     assert "включены" in petya.dm.text
 
@@ -80,7 +80,7 @@ async def test_author_can_cancel_right_from_the_shortage_message(world: World) -
     author, office = world.person("Вася"), world.group("Офис")
     card = await world.new_game(author, office, minimum=10)
     await world.wait(days=1, hours=8)
-    assert "набралось 0 из 10 нужных" in author.dm.text
+    assert "набралось 0 из 10" in author.dm.text
     await world.wait(hours=21)
     assert author.dm.buttons == ["Позвать ещё", "Отменить игру"]
     await author.presses(author.dm, "Отменить игру")
@@ -96,7 +96,7 @@ async def test_notice_waits_out_a_network_failure(world: World) -> None:
     await author.presses(author.dm, "Без причины")
     world.telegram.fail_once(SendMessage, network_down)
     await author.presses(author.dm, "Да, отменить")
-    news = "Игра пт, 15 января, 19:00 отменена."
+    news = "🚫 Игра пт, 15 января, 19:00 отменена."
     assert world.telegram.last(office.id).text != news
     await world.wait(minutes=1)
     assert world.telegram.last(office.id).text == news

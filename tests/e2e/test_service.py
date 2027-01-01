@@ -78,7 +78,7 @@ async def test_private_commands_in_group_lead_to_private(world: World) -> None:
     petya, office = world.person("Петя"), world.group("Офис")
     expected = {
         "/activegames": "Ближайших игр нет",
-        "/privacy": "Что я храню",
+        "/privacy": "Сообщения из чатов не сохраняю",
         "/delete_me": "Удалить твои данные",
         "/reminders": "апоминани",
     }

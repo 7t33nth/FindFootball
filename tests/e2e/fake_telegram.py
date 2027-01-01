@@ -1,6 +1,7 @@
 """Поддельный Telegram: хранит экран каждого чата, записывает вызовы и умеет отказывать."""
 
 import asyncio
+import re
 from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -61,9 +62,14 @@ class Screen:
 
     @property
     def buttons(self) -> list[str]:
+        """Подписи кнопок без значков в начале."""
         if not isinstance(self.markup, InlineKeyboardMarkup):
             return []
-        return [button.text for row in self.markup.inline_keyboard for button in row]
+        return [
+            re.sub(r"^\W+", "", button.text)
+            for row in self.markup.inline_keyboard
+            for button in row
+        ]
 
     def callback(self, label: str) -> str:
         """Данные кнопки, в подписи которой есть `label`."""

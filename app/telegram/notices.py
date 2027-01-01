@@ -139,9 +139,9 @@ def _keyboard(delivery: Delivery) -> InlineKeyboardMarkup | None:
 def _where_and_price(delivery: Delivery) -> list[str]:
     """Место и цена. В напоминании за день цены нет: доля ещё изменится."""
     view = delivery.view
-    lines = [] if view.place is None else [f"{texts.CARD_PLACE}: {texts.text(view.place)}"]
+    lines = [] if view.place is None else [f"{texts.CARD_PLACE} {texts.text(view.place)}"]
     if delivery.kind is not Kind.REMINDER_DAY and view.field_price is not None:
-        price = f"{texts.CARD_PRICE}: {texts.money(view.field_price)}"
+        price = f"{texts.CARD_PRICE} {texts.money(view.field_price)}"
         if view.share is not None:
             price += f", {texts.share_now(view.share)}"
         lines.append(price)
@@ -166,7 +166,7 @@ def _changes(payload: dict[str, Any]) -> list[str]:
     """Строки «было → стало»."""
     old, new = load_terms(payload["old"]), load_terms(payload["new"])
     return [
-        f"{label}: <s>{_value(term, old[term])}</s> → <b>{_value(term, new[term])}</b>"
+        f"{label} <s>{_value(term, old[term])}</s> → <b>{_value(term, new[term])}</b>"
         for term, label in texts.CHANGE_LABELS.items()
         if term in new
     ]
