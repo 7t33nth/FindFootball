@@ -27,7 +27,7 @@ async def test_database_goes_away_and_comes_back(world: World, engine: AsyncEngi
 
     world.sessions.configure(bind=nowhere)
     assert "Что-то сломалось" in await petya.presses(card, "Иду")
-    await petya.writes("/games")
+    await petya.writes("/activegames")
     assert "Что-то сломалось" in petya.dm.text
     await world.app.background.tick()
     assert beats == []

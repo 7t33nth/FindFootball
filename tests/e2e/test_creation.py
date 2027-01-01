@@ -3,7 +3,7 @@ from tests.e2e.world import World
 
 async def test_game_is_created_in_a_dialog_and_shown_in_the_chat(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
-    await vasya.writes("/game", office)
+    await vasya.writes("/creategame", office)
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     assert "Поле уже есть?" in vasya.dm.text
     await vasya.presses(vasya.dm, "Да, есть")
@@ -87,7 +87,7 @@ async def test_link_instead_of_a_name_is_already_a_point(world: World) -> None:
 
 async def test_location_answers_only_the_question_about_the_map(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
-    await vasya.writes("/game", office)
+    await vasya.writes("/creategame", office)
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     await vasya.sends_location(43.238949, 76.889709)
     assert "Поле уже есть?" in vasya.dm.text
@@ -95,7 +95,7 @@ async def test_location_answers_only_the_question_about_the_map(world: World) ->
 
 async def test_wrong_answer_is_explained_and_nothing_is_lost(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
-    await vasya.writes("/game", office)
+    await vasya.writes("/creategame", office)
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     await vasya.presses(vasya.dm, "Да, есть")
     await vasya.writes("много")
@@ -124,7 +124,7 @@ async def test_wrong_answer_is_explained_and_nothing_is_lost(world: World) -> No
 
 async def test_dialog_survives_restart_and_expires_in_a_day(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
-    await vasya.writes("/game", office)
+    await vasya.writes("/creategame", office)
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     await vasya.presses(vasya.dm, "Да, есть")
     world.restart()
@@ -139,7 +139,7 @@ async def test_dialog_survives_restart_and_expires_in_a_day(world: World) -> Non
 
 async def test_double_press_publishes_one_game(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
-    await vasya.writes("/game", office)
+    await vasya.writes("/creategame", office)
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     await vasya.presses(vasya.dm, "Да, есть")
     for answer in ("10", "12"):
@@ -155,7 +155,7 @@ async def test_double_press_publishes_one_game(world: World) -> None:
 
 async def test_preview_can_be_changed_or_dropped(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
-    await vasya.writes("/game", office)
+    await vasya.writes("/creategame", office)
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     await vasya.presses(vasya.dm, "Да, есть")
     for _ in range(2):
@@ -175,7 +175,7 @@ async def test_preview_can_be_changed_or_dropped(world: World) -> None:
 
 async def test_game_from_private_uses_system_chat_picker(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
-    await vasya.writes("/game")
+    await vasya.writes("/creategame")
     request = vasya.dm.markup.keyboard[0][0].request_chat
     assert request.bot_is_member is True
     await vasya.shares_chat(request.request_id, office)
@@ -189,7 +189,7 @@ async def test_card_is_posted_in_the_topic_where_the_command_was_called(world: W
 
 async def test_gathering_needs_three_hours_before_the_window(world: World) -> None:
     vasya, office = world.person("Вася"), world.group("Офис")
-    await vasya.writes("/game", office)
+    await vasya.writes("/creategame", office)
     await vasya.opens(world.telegram.last(office.id).url("Создать игру"))
     await vasya.presses(vasya.dm, "Нет, ещё ищем")
     for _ in range(2):

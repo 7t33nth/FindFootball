@@ -80,7 +80,7 @@ async def test_owner_hears_about_a_failure_once_and_without_names(
     petya = world.person("Петя")
     with caplog.at_level(logging.INFO):
         for _ in range(3):
-            await petya.writes("/games")
+            await petya.writes("/activegames")
 
     assert "Что-то сломалось" in petya.dm.text
     [alert] = world.telegram.screens(OWNER)
@@ -102,7 +102,7 @@ async def test_unreachable_owner_does_not_break_the_answer(
     world.telegram.fail_chat(OWNER, forbidden)
     monkeypatch.setattr(world.app.services.games, "upcoming", broken)
     petya = world.person("Петя")
-    await petya.writes("/games")
+    await petya.writes("/activegames")
     assert "Что-то сломалось" in petya.dm.text
 
 

@@ -325,9 +325,9 @@ def _before(data: dict[str, dict[str, str]]) -> Terms | None:
 def create_router() -> Router:
     router = Router(name="creation")
     in_group, in_private = F.chat.type.in_(GROUPS), F.chat.type == "private"
-    router.message.register(game_from_anonymous, Command("game"), in_group, F.sender_chat)
-    router.message.register(game_in_group, Command("game"), in_group)
-    router.message.register(game_in_private, Command("game"), in_private)
+    router.message.register(game_from_anonymous, Command("creategame"), in_group, F.sender_chat)
+    router.message.register(game_in_group, Command("creategame"), in_group)
+    router.message.register(game_in_private, Command("creategame"), in_private)
     router.message.register(chat_chosen, in_private, F.chat_shared.request_id == CREATE_REQUEST)
     router.message.register(
         game_from_link,

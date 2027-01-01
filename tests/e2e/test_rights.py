@@ -116,7 +116,7 @@ async def test_stranger_cannot_touch_someone_elses_game(world: World, played: bo
     situation = await prepare(world, played=played)
     stranger, yard = world.person("Чужой"), world.group("Двор")
     await stranger.writes("/start")
-    await stranger.writes("/help", yard)
+    await stranger.writes("/start", yard)
     before = await snapshot(world)
     for group in situation.data.values():
         for data in group:
@@ -160,7 +160,7 @@ async def test_player_cannot_act_for_the_booker(world: World) -> None:
 async def test_commands_show_only_own_things(world: World) -> None:
     await prepare(world, played=True)
     stranger, yard = world.person("Чужой"), world.group("Двор")
-    for command in ("/games", "/reminders", "/privacy", "/help", "/start"):
+    for command in ("/activegames", "/reminders", "/privacy", "/start"):
         await stranger.writes(command)
         assert "Петя" not in stranger.dm.text
         await stranger.writes(command, yard)
@@ -170,7 +170,7 @@ async def test_commands_show_only_own_things(world: World) -> None:
 async def test_someone_elses_dialog_buttons_do_nothing(world: World) -> None:
     """Предпросмотр чужой игры: нажатие другого человека его не публикует."""
     author, office, stranger = world.person("Вася"), world.group("Офис"), world.person("Чужой")
-    await author.writes("/game", office)
+    await author.writes("/creategame", office)
     await author.opens(world.telegram.last(office.id).url("Создать игру"))
     await author.presses(author.dm, "Да, есть")
     before = len(world.telegram.screens(office.id))

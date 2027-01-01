@@ -11,9 +11,8 @@ async def test_commands_are_registered_for_private_and_groups(world: World) -> N
     scopes = {type(call.scope): call.commands for call in world.telegram.calls}  # type: ignore[attr-defined]
     private = {command.command for command in scopes[BotCommandScopeAllPrivateChats]}
     group = {command.command for command in scopes[BotCommandScopeAllGroupChats]}
-    assert {"game", "games", "reminders", "privacy", "delete_me"} < private
-    assert {"game", "games"} < group
-    assert "delete_me" not in group
+    assert {"creategame", "activegames", "reminders", "privacy", "delete_me"} == private
+    assert group == {"creategame", "activegames"}
 
 
 async def test_every_listed_command_answers(world: World) -> None:
@@ -32,7 +31,7 @@ async def test_bot_introduces_itself_and_survives_removal(world: World) -> None:
     author, petya = world.person("Вася"), world.person("Петя")
     office, yard = world.group("Офис"), world.group("Двор")
     await author.moves_bot(office, present=True)
-    assert "/game@footbot" in world.telegram.last(office.id).text
+    assert "/creategame@footbot" in world.telegram.last(office.id).text
 
     card = await world.new_game(author, office)
     await author.manages_game()
@@ -64,11 +63,11 @@ async def test_group_becomes_supergroup(world: World) -> None:
 
 async def test_games_opens_a_card_in_private(world: World) -> None:
     author, petya, office = world.person("Вася"), world.person("Петя"), world.group("Офис")
-    await petya.writes("/games")
+    await petya.writes("/activegames")
     assert "Ближайших игр нет" in petya.dm.text
     card = await world.new_game(author, office, place="Арена")
     await petya.presses(card, "Иду")
-    await petya.writes("/games")
+    await petya.writes("/activegames")
     assert petya.dm.buttons == ["пт, 15 января, 19:00, Арена"]
     await petya.presses(petya.dm, "Арена")
     assert "1. Петя" in petya.dm.text
@@ -78,7 +77,7 @@ async def test_games_opens_a_card_in_private(world: World) -> None:
 async def test_private_commands_in_group_lead_to_private(world: World) -> None:
     petya, office = world.person("Петя"), world.group("Офис")
     expected = {
-        "/games": "Ближайших игр нет",
+        "/activegames": "Ближайших игр нет",
         "/privacy": "Что я храню",
         "/delete_me": "Удалить твои данные",
         "/reminders": "апоминани",
@@ -92,7 +91,7 @@ async def test_private_commands_in_group_lead_to_private(world: World) -> None:
 async def test_unknown_words_get_a_hint_only_in_private(world: World) -> None:
     petya, office = world.person("Петя"), world.group("Офис")
     await petya.writes("привет")
-    assert "/help" in petya.dm.text
+    assert "/creategame" in petya.dm.text
     await petya.writes("привет", office)
     assert world.telegram.screens(office.id) == []
 

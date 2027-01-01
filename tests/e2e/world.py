@@ -130,7 +130,7 @@ class World:
     ) -> Screen:
         """Автор создаёт игру с полем в обычном диалоге. Возвращает карточку в группе."""
         in_topic = {"message_thread_id": thread_id, "is_topic_message": True} if thread_id else {}
-        await author.writes("/game", group, **in_topic)
+        await author.writes("/creategame", group, **in_topic)
         await author.opens(self.telegram.last(group.id).url("Создать игру"))
         await author.presses(author.dm, "Да, есть")
         await self._answer_main_questions(author, minimum, maximum, day, start)
@@ -149,7 +149,7 @@ class World:
         **details: str,
     ) -> Screen:
         """«Сбор»: поля ещё нет, известен только промежуток."""
-        await author.writes("/game", group)
+        await author.writes("/creategame", group)
         await author.opens(self.telegram.last(group.id).url("Создать игру"))
         await author.presses(author.dm, "Нет, ещё ищем")
         await self._answer_main_questions(author, minimum, maximum, day, window)
@@ -226,8 +226,8 @@ class Player:
         await self.writes(f"/start {payload}")
 
     async def manages_game(self) -> None:
-        """Находит свою единственную игру через /games и открывает управление."""
-        await self.writes("/games")
+        """Находит свою единственную игру через /activegames и открывает управление."""
+        await self.writes("/activegames")
         await self.sends_callback(self.dm, self.dm.markup.inline_keyboard[0][0].callback_data)
         await self.presses(self.dm, "Управлять игрой")
 

@@ -31,7 +31,7 @@ from app.telegram.links import bot_link
 from app.telegram.middlewares import GROUPS
 from app.telegram.replies import show
 
-PRIVATE_COMMANDS = ("games", "reminders", "privacy", "delete_me")
+PRIVATE_COMMANDS = ("activegames", "reminders", "privacy", "delete_me")
 
 
 class OpenGameButton(CallbackData, prefix="o"):
@@ -51,10 +51,6 @@ async def start(message: Message, bot: Bot, bot_name: str) -> None:
 
 async def greet(message: Message, bot: Bot) -> None:
     await message.answer(texts.GREETING.format(username=(await bot.me()).username))
-
-
-async def show_help(message: Message, bot: Bot) -> None:
-    await message.answer(texts.HELP.format(username=(await bot.me()).username))
 
 
 async def privacy(message: Message) -> None:
@@ -153,12 +149,15 @@ def create_router() -> Router:
     in_group, in_private = F.chat.type.in_(GROUPS), F.chat.type == "private"
 
     # /start с названием команды приходит из группы по кнопке «Открыть личку»
-    for name, handler in (("games", games), ("privacy", privacy), ("delete_me", ask_delete)):
+    for name, handler in (
+        ("activegames", games),
+        ("privacy", privacy),
+        ("delete_me", ask_delete),
+    ):
         from_group = CommandStart(deep_link=True, magic=F.args == name)
         router.message.register(handler, in_private, or_f(Command(name), from_group))
     router.message.register(start, CommandStart(), in_private)
     router.message.register(greet, CommandStart(), in_group)
-    router.message.register(show_help, Command("help"))
     router.message.register(send_to_private, Command(*PRIVATE_COMMANDS), in_group)
     router.callback_query.register(open_game, OpenGameButton.filter())
     router.callback_query.register(delete_me, DeleteButton.filter())

@@ -18,7 +18,7 @@ async def bot_link(bot: Bot, payload: str = "") -> str:
 
 @dataclass(frozen=True, slots=True)
 class CreateTarget:
-    """Чат и тема, где вызвали /game."""
+    """Чат и тема, где вызвали /creategame."""
 
     chat_code: str
     thread_id: int | None
