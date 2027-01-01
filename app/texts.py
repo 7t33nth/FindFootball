@@ -121,6 +121,7 @@ GAME_IN_GROUP_BUTTON = "Создать игру"
 GAME_ANONYMOUS = "Напиши /creategame от своего имени: от имени чата или канала игру создать нельзя."
 GAME_CHOOSE_CHAT = "В каком чате собираем игру? Нажми кнопку внизу и выбери чат, где есть бот."
 CHOOSE_CHAT_BUTTON = "Выбрать чат"
+CHOICE_CLOSED = "Хорошо, вернулись."
 CHAT_CHOSEN = "Собираем игру в чате «{chat}»."
 
 # Создание и изменение игры
@@ -151,6 +152,13 @@ ASK_RULES = "Что важно знать игрокам? Например, пр
 REMOVE_VALUE = "Не указывать"
 BACK = "Назад"
 OTHER_DAY = "Другой день"
+
+
+def keep_answer(answer: str, limit: int) -> str:
+    """Кнопка, которая оставляет прежний ответ."""
+    line = " ".join(answer.split())
+    return f"Оставить: {line if len(line) <= limit else line[: limit - 1] + '…'}"
+
 
 BAD_PLAYERS = f"Нужно целое число от 1 до {config.MAX_PLAYERS_LIMIT}."
 BAD_DAY = "Не понял день. Напиши, например, «{example}», «суббота» или «завтра»."

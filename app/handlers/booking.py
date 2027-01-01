@@ -21,11 +21,12 @@ from app.services.views import GameView
 from app.telegram import card, links
 from app.telegram.booking import (
     BookingButton,
+    StepButton,
     ask_place_text,
     booking_keyboard,
-    map_point_keyboard,
     ready_keyboard,
     ready_text,
+    step_keyboard,
 )
 from app.telegram.card import CardButton, GiveUpButton, wanted
 from app.telegram.replies import chat_of, location_text, press_of, show
@@ -38,6 +39,17 @@ class BookingDialog(StatesGroup):
     ready = State()
     end = State()
     map_point = State()
+
+
+# Куда ведёт «Назад» с каждого шага
+BEFORE = {
+    "place": None,
+    "start": "place",
+    "price": "start",
+    "ready": "price",
+    "end": "ready",
+    "map_point": "ready",
+}
 
 
 async def reserve(
@@ -87,50 +99,44 @@ async def _begin(message: Message, state: FSMContext, view: GameView) -> None:
 async def read_place(message: Message, state: FSMContext) -> None:
     place = clean_text(message.text or "", config.MAX_PLACE_LENGTH)
     if place is None:
-        await message.answer(texts.too_long(config.MAX_PLACE_LENGTH))
+        await _ask(message, state, "place", problem=texts.too_long(config.MAX_PLACE_LENGTH))
         return
-    data = await state.update_data(place=place)
-    if "price" in data:
-        await _show_ready(message, state)
-        return
-    await state.set_state(BookingDialog.start)
-    await message.answer(texts.BOOKING_ASK_START.format(window=data["window"]))
+    if place != (await state.get_data()).get("place"):
+        # Точка прежнего места новому не подходит
+        await state.update_data(map_point=None)
+    await state.update_data(place=place)
+    await _next_step(message, state, "place")
 
 
 async def read_start(message: Message, state: FSMContext) -> None:
     start = parse_time(message.text or "")
     if start is None:
-        await message.answer(texts.BAD_TIME)
+        await _ask(message, state, "start", problem=texts.BAD_TIME)
         return
-    data = await state.update_data(start=start.isoformat())
-    if "price" in data:
-        await _show_ready(message, state)
-        return
-    await state.set_state(BookingDialog.price)
-    await message.answer(texts.ASK_FIELD_PRICE)
+    await state.update_data(start=start.isoformat())
+    await _next_step(message, state, "start")
 
 
 async def read_price(message: Message, state: FSMContext) -> None:
     price = parse_price(message.text or "")
     if price is None:
-        await message.answer(texts.BAD_PRICE)
+        await _ask(message, state, "price", problem=texts.BAD_PRICE)
         return
     await state.update_data(price=price)
-    await _show_ready(message, state)
+    await _next_step(message, state, "price")
 
 
 async def ask_end(callback: CallbackQuery, state: FSMContext) -> None:
     if await state.get_state() != BookingDialog.ready.state:
         await callback.answer(texts.OLD_QUESTION)
         return
-    await state.set_state(BookingDialog.end)
-    await show(callback, texts.ASK_END)
+    await _ask(callback, state, "end")
 
 
 async def read_end(message: Message, state: FSMContext) -> None:
     end = parse_time(message.text or "")
     if end is None:
-        await message.answer(texts.BAD_TIME)
+        await _ask(message, state, "end", problem=texts.BAD_TIME)
         return
     await state.update_data(end=end.isoformat())
     await _show_ready(message, state)
@@ -140,15 +146,14 @@ async def ask_map_point(callback: CallbackQuery, state: FSMContext) -> None:
     if await state.get_state() != BookingDialog.ready.state:
         await callback.answer(texts.OLD_QUESTION)
         return
-    await state.set_state(BookingDialog.map_point)
-    await show(callback, texts.ASK_MAP_POINT, map_point_keyboard())
+    await _ask(callback, state, "map_point")
 
 
 async def read_map_point(message: Message, state: FSMContext) -> None:
     answer = location_text(message.location) if message.location else message.text or ""
     point = parse_map_point(answer)
     if point is None:
-        await message.answer(texts.BAD_MAP_POINT, reply_markup=map_point_keyboard())
+        await _ask(message, state, "map_point", problem=texts.BAD_MAP_POINT)
         return
     await state.update_data(map_point=point)
     await _show_ready(message, state)
@@ -158,19 +163,77 @@ async def skip_map_point(callback: CallbackQuery, state: FSMContext) -> None:
     if await state.get_state() != BookingDialog.map_point.state:
         await callback.answer(texts.OLD_QUESTION)
         return
-    assert isinstance(callback.message, Message)
     await state.update_data(map_point=None)
-    await callback.answer()
-    await _show_ready(callback.message, state)
+    await _show_ready(callback, state)
 
 
-async def _show_ready(message: Message, state: FSMContext) -> None:
+async def step_button(
+    callback: CallbackQuery, callback_data: StepButton, state: FSMContext
+) -> None:
+    """«Назад» и «Оставить»: ничего из введённого не теряется."""
+    step = callback_data.step
+    if step not in BEFORE or await state.get_state() != getattr(BookingDialog, step).state:
+        await callback.answer(texts.OLD_QUESTION)
+        return
+    data, before = await state.get_data(), BEFORE[step]
+    if callback_data.keep and data.get(step) is not None:
+        await _next_step(callback, state, step)
+    elif callback_data.keep or before is None:
+        await callback.answer(texts.OLD_QUESTION)
+    elif before == "ready":
+        await _show_ready(callback, state)
+    else:
+        await _ask(callback, state, before)
+
+
+async def _next_step(event: Message | CallbackQuery, state: FSMContext, step: str) -> None:
+    """Следующий вопрос. Если всё уже введено, сразу проверка."""
+    if "price" in await state.get_data():
+        await _show_ready(event, state)
+        return
+    await _ask(event, state, {"place": "start", "start": "price"}[step])
+
+
+async def _ask(
+    event: Message | CallbackQuery, state: FSMContext, step: str, problem: str = ""
+) -> None:
+    data = await state.get_data()
+    await state.set_state(getattr(BookingDialog, step))
+    text = {
+        "place": texts.ASK_PLACE,
+        "start": texts.BOOKING_ASK_START.format(window=data["window"]),
+        "price": texts.ASK_FIELD_PRICE,
+        "end": texts.ASK_END,
+        "map_point": texts.ASK_MAP_POINT,
+    }[step]
+    keyboard = step_keyboard(
+        step,
+        kept=_kept(data, step),
+        can_go_back=BEFORE[step] is not None,
+        can_skip=step == "map_point",
+    )
+    await show(event, f"{problem}\n\n{text}" if problem else text, keyboard)
+
+
+def _kept(data: dict[str, Any], step: str) -> str | None:
+    """Ответ, который человек уже дал на этом шаге."""
+    value = data.get(step)
+    if value is None or step in ("end", "map_point"):
+        # Эти вопросы открывают с экрана проверки, туда же ведёт и «Назад»
+        return None
+    if step == "start":
+        return f"{time.fromisoformat(value):%H:%M}"
+    return texts.money(value) if step == "price" else str(value)
+
+
+async def _show_ready(event: Message | CallbackQuery, state: FSMContext) -> None:
     data = await state.get_data()
     booked = _booked(data)
     await state.set_state(BookingDialog.ready)
-    await message.answer(
+    await show(
+        event,
         ready_text(booked, share(booked.field_price, data["people"])),
-        reply_markup=ready_keyboard(data["game_id"], booked.map_point),
+        ready_keyboard(data["game_id"], booked.map_point),
     )
 
 
@@ -185,8 +248,7 @@ async def save(
         view = await services.booking.complete(data["game_id"], person.id, _booked(data))
     except Refusal as refusal:
         if refusal.reason is Reason.START_IN_PAST:
-            await state.set_state(BookingDialog.start)
-            await show(callback, texts.REFUSALS[refusal.reason])
+            await _ask(callback, state, "start", problem=texts.REFUSALS[refusal.reason])
             return
         await state.clear()
         raise
@@ -241,6 +303,7 @@ def create_router() -> Router:
     router.callback_query.register(ask_end, BookingButton.filter(F.action == "end"))
     router.callback_query.register(ask_map_point, BookingButton.filter(F.action == "point"))
     router.callback_query.register(skip_map_point, BookingButton.filter(F.action == "no_point"))
+    router.callback_query.register(step_button, StepButton.filter())
     router.message.register(
         continue_in_private,
         CommandStart(deep_link=True, magic=F.args.startswith(links.BOOK)),

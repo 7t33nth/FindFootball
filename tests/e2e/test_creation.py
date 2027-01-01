@@ -14,12 +14,13 @@ async def test_game_is_created_in_a_dialog_and_shown_in_the_chat(world: World) -
         "Завтра, 14 января",
         "сб, 16 января",
         "вс, 17 января",
+        "Назад",
     ]
     await vasya.writes("пт, 15 января")
     await vasya.presses(vasya.dm, "19:00")
 
     preview = vasya.dm
-    assert preview.buttons == ["Опубликовать", "Добавить детали", "Изменить", "Отмена"]
+    assert preview.buttons == ["Опубликовать", "Добавить детали", "Изменить", "Назад", "Отмена"]
     assert "пт, 15 января, 19:00" in preview.text
     await vasya.presses(preview, "Опубликовать")
 

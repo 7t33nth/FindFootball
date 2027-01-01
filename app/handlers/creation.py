@@ -1,6 +1,7 @@
 """Создание и изменение игры: диалог в личке и предпросмотр."""
 
 from dataclasses import replace
+from typing import Any
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
@@ -22,11 +23,13 @@ from app.services.errors import Reason, Refusal
 from app.services.people import ChatInfo, Person
 from app.services.views import preview
 from app.telegram import links
-from app.telegram.card import card_text
+from app.telegram.card import card_text, when
 from app.telegram.dialog import (
     FIRST_QUESTIONS,
+    KEEP,
     OTHER_DAY,
     QUESTIONS,
+    STEP_BACK,
     AnswerButton,
     BadAnswer,
     DraftButton,
@@ -71,6 +74,11 @@ async def game_in_private(message: Message) -> None:
     await message.answer(texts.GAME_CHOOSE_CHAT, reply_markup=choose_chat_keyboard(CREATE_REQUEST))
 
 
+async def close_chat_choice(message: Message) -> None:
+    """«Назад» под вопросом о чате: убирает системную кнопку. Всё остальное осталось выше."""
+    await message.answer(texts.CHOICE_CLOSED, reply_markup=ReplyKeyboardRemove())
+
+
 async def chat_chosen(
     message: Message, state: FSMContext, services: Services, clock: Clock
 ) -> None:
@@ -80,7 +88,7 @@ async def chat_chosen(
     await message.answer(
         texts.CHAT_CHOSEN.format(chat=texts.text(chat.title)), reply_markup=ReplyKeyboardRemove()
     )
-    await _begin(message, state, clock, chat, None)
+    await _begin(message, state, clock, chat, None, chosen_here=True)
 
 
 async def game_from_link(
@@ -98,7 +106,13 @@ async def game_from_link(
 
 
 async def _begin(
-    message: Message, state: FSMContext, clock: Clock, chat: ChatInfo, thread_id: int | None
+    message: Message,
+    state: FSMContext,
+    clock: Clock,
+    chat: ChatInfo,
+    thread_id: int | None,
+    *,
+    chosen_here: bool = False,
 ) -> None:
     await state.set_data(
         {
@@ -106,6 +120,7 @@ async def _begin(
             "thread_id": thread_id,
             "draft": Draft().to_dict(),
             "queue": FIRST_QUESTIONS,
+            "chat_chosen_here": chosen_here,
         }
     )
     await _ask(message, state, clock)
@@ -144,7 +159,7 @@ async def edit_game(
     if only_day:
         await _ask(callback, state, clock)
         return
-    await show(callback, texts.CHOOSE_TERM, terms_keyboard(changeable(draft, published=True)))
+    await _show_menu(callback, state, "change")
 
 
 async def answer_button(
@@ -159,7 +174,11 @@ async def answer_button(
     if await state.get_state() != GameDialog.question.state or queue[0] != callback_data.question:
         await callback.answer(texts.OLD_QUESTION)
         return
+    if callback_data.value == STEP_BACK:
+        await _go_back(callback, state, services, person, clock)
+        return
     if callback_data.question == "start" and callback_data.value == OTHER_DAY:
+        await _remember_step(state)
         await state.update_data(queue=["day", *queue])
         await _ask(callback, state, clock)
         return
@@ -194,12 +213,15 @@ async def _accept(
     """Записывает ответ и переходит к следующему вопросу или к предпросмотру."""
     data = await state.get_data()
     question, *queue = data["queue"]
-    try:
-        draft = QUESTIONS[question].read(Draft.from_dict(data["draft"]), answer, clock.now())
-    except BadAnswer as error:
-        await _ask(event, state, clock, problem=str(error))
-        return
-    queue = [*follow_ups(question, draft), *queue]
+    draft = Draft.from_dict(data["draft"])
+    if answer != KEEP or isinstance(event, Message):
+        try:
+            draft = QUESTIONS[question].read(draft, answer, clock.now())
+        except BadAnswer as error:
+            await _ask(event, state, clock, problem=str(error))
+            return
+    await _remember_step(state)
+    queue = [*(name for name in follow_ups(question, draft) if name not in queue), *queue]
     await state.update_data(draft=draft.to_dict(), queue=queue)
     if queue:
         await _ask(event, state, clock)
@@ -212,6 +234,79 @@ async def _accept(
     await _show_ready(event, state, services, person)
 
 
+async def _remember_step(state: FSMContext) -> None:
+    """Пройденный шаг: к нему вернёт «Назад», а прежний ответ можно будет оставить."""
+    data = await state.get_data()
+    queue = data["queue"]
+    await state.update_data(
+        history=[*data.get("history", []), queue],
+        answered=sorted({*data.get("answered", []), queue[0]}),
+    )
+
+
+def _can_go_back(data: dict[str, Any]) -> bool:
+    """Есть ли шаг перед текущим вопросом."""
+    return bool(
+        data.get("history") or data.get("menu") or "game_id" in data or data.get("chat_chosen_here")
+    )
+
+
+async def _go_back(
+    callback: CallbackQuery,
+    state: FSMContext,
+    services: Services,
+    person: Person,
+    clock: Clock,
+) -> None:
+    """Прошлый вопрос или экран, с которого к вопросам пришли. Ответы остаются в черновике."""
+    data = await state.get_data()
+    if history := data.get("history"):
+        await state.update_data(history=history[:-1], queue=history[-1])
+        await _ask(callback, state, clock)
+    elif menu := data.get("menu"):
+        await state.set_state(GameDialog.ready)
+        await _show_menu(callback, state, menu)
+    elif "game_id" in data:
+        await _show_managed(callback, state, services, person, clock)
+    elif data.get("chat_chosen_here"):
+        await state.clear()
+        await callback.answer()
+        assert callback.bot is not None
+        await callback.bot.send_message(
+            callback.from_user.id,
+            texts.GAME_CHOOSE_CHAT,
+            reply_markup=choose_chat_keyboard(CREATE_REQUEST),
+        )
+    else:
+        await callback.answer(texts.OLD_QUESTION)
+
+
+async def _show_menu(callback: CallbackQuery, state: FSMContext, menu: str) -> None:
+    """Список условий: «Добавить детали» или «Изменить»."""
+    data = await state.update_data(menu=menu)
+    draft = Draft.from_dict(data["draft"])
+    if menu == "details":
+        await show(callback, texts.CHOOSE_DETAIL, terms_keyboard(details(draft)))
+        return
+    terms = changeable(draft, published="game_id" in data)
+    await show(callback, texts.CHOOSE_TERM, terms_keyboard(terms))
+
+
+async def _show_managed(
+    callback: CallbackQuery,
+    state: FSMContext,
+    services: Services,
+    person: Person,
+    clock: Clock,
+) -> None:
+    """Автор ничего не поменял и вернулся к управлению игрой."""
+    game_id = (await state.get_data())["game_id"]
+    await state.clear()
+    view = await services.games.managed(game_id, person.id)
+    title = texts.MANAGE_TITLE.format(when=when(view))
+    await show(callback, title, manage_keyboard(view, clock.now()))
+
+
 async def _ask(
     event: Message | CallbackQuery, state: FSMContext, clock: Clock, problem: str = ""
 ) -> None:
@@ -222,7 +317,13 @@ async def _ask(
     await show(
         event,
         f"{problem}\n\n{text}" if problem else text,
-        question_keyboard(question, draft, clock.now()),
+        question_keyboard(
+            question,
+            draft,
+            clock.now(),
+            answered=question in data.get("answered", []),
+            can_go_back=_can_go_back(data),
+        ),
     )
 
 
@@ -231,7 +332,11 @@ async def _ask_again(
 ) -> None:
     """Условия не подходят: объясняем почему и повторяем нужный вопрос."""
     question = "max_players" if reason is Reason(TermsProblem.MIN_ABOVE_MAX) else "start"
-    await state.update_data(queue=[question])
+    history = (await state.get_data()).get("history", [])
+    if history and history[-1][0] == question:
+        # Этот вопрос и есть текущий, «Назад» должно вести к предыдущему
+        history = history[:-1]
+    await state.update_data(queue=[question], history=history)
     await _ask(event, state, clock, problem=texts.REFUSALS[reason])
 
 
@@ -249,7 +354,12 @@ async def _show_ready(
         previous = {term: getattr(before, term) for term in changes}
         view = replace(view, previous=previous, **changes)
         text = card_text(view, above=texts.PREVIEW_CHANGED)
-    await show(event, text, draft_keyboard(published=before is not None, map_point=terms.map_point))
+    keyboard = draft_keyboard(
+        published=before is not None,
+        map_point=terms.map_point,
+        can_go_back=bool(data.get("history")),
+    )
+    await show(event, text, keyboard)
 
 
 async def draft_button(
@@ -264,15 +374,16 @@ async def draft_button(
     if await state.get_state() != GameDialog.ready.state:
         await callback.answer(texts.OLD_QUESTION)
         return
-    draft, is_published = Draft.from_dict(data["draft"]), "game_id" in data
+    is_published = "game_id" in data
     match callback_data.action:
+        case "show" if is_published and data["draft"] == data["before"]:
+            await _show_managed(callback, state, services, person, clock)
         case "show":
             await _show_ready(callback, state, services, person)
-        case "details":
-            await show(callback, texts.CHOOSE_DETAIL, terms_keyboard(details(draft)))
-        case "change":
-            terms = changeable(draft, published=is_published)
-            await show(callback, texts.CHOOSE_TERM, terms_keyboard(terms))
+        case "back" if data.get("history"):
+            await _go_back(callback, state, services, person, clock)
+        case "details" | "change" as menu:
+            await _show_menu(callback, state, menu)
         case "drop":
             await state.clear()
             dropped = texts.CHANGES_DROPPED if is_published else texts.DRAFT_DROPPED
@@ -284,6 +395,8 @@ async def draft_button(
                 if refusal.reason not in (Reason.START_IN_PAST, Reason.WINDOW_TOO_SOON):
                     raise
                 await _ask_again(callback, state, clock, refusal.reason)
+        case _:
+            await callback.answer(texts.OLD_QUESTION)
 
 
 async def _finish(
@@ -313,7 +426,7 @@ async def term_button(
     if await state.get_state() != GameDialog.ready.state or callback_data.term not in QUESTIONS:
         await callback.answer(texts.OLD_QUESTION)
         return
-    await state.update_data(queue=[callback_data.term])
+    await state.update_data(queue=[callback_data.term], history=[], answered=[])
     await _ask(callback, state, clock)
 
 
@@ -328,6 +441,7 @@ def create_router() -> Router:
     router.message.register(game_from_anonymous, Command("creategame"), in_group, F.sender_chat)
     router.message.register(game_in_group, Command("creategame"), in_group)
     router.message.register(game_in_private, Command("creategame"), in_private)
+    router.message.register(close_chat_choice, in_private, F.text == texts.BACK)
     router.message.register(chat_chosen, in_private, F.chat_shared.request_id == CREATE_REQUEST)
     router.message.register(
         game_from_link,

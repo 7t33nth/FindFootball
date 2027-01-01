@@ -38,10 +38,11 @@ def all_buttons(game_id: int, version: int, post_id: int) -> dict[str, list[str]
             for sure in (0, 1)
         ],
         "o": [f"o:{game_id}"],
-        "a": ["a:day:2027-01-20", "a:has_field:yes"],
+        "a": ["a:day:2027-01-20", "a:has_field:yes", "a:has_field:back"],
         "t": ["t:place"],
-        "d": ["d:publish", "d:change", "d:details", "d:drop", "d:save"],
+        "d": ["d:publish", "d:change", "d:details", "d:drop", "d:save", "d:back"],
         "f": ["f:save", "f:end", "f:point", "f:no_point"],
+        "s": ["s:start:0", "s:place:1", "s:ready:0"],
         # Эти кнопки действуют только на того, кто нажал
         "mute": ["mute"],
         "x": ["x:0"],

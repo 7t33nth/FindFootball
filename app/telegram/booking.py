@@ -9,10 +9,18 @@ from app.services.views import GameView
 from app.telegram.card import GiveUpButton, map_button, wanted
 
 NAMES_SHOWN = 30
+KEPT_SHOWN = 30  # символов прежнего ответа на кнопке
 
 
 class BookingButton(CallbackData, prefix="f"):
     action: str
+
+
+class StepButton(CallbackData, prefix="s"):
+    """Вернуться с шага `step` или оставить на нём прежний ответ."""
+
+    step: str
+    keep: bool
 
 
 def ask_place_text(view: GameView) -> str:
@@ -59,10 +67,27 @@ def booking_keyboard(game_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_give_up(game_id)]])
 
 
-def map_point_keyboard() -> InlineKeyboardMarkup:
+def step_keyboard(
+    step: str, *, kept: str | None, can_go_back: bool, can_skip: bool = False
+) -> InlineKeyboardMarkup:
+    """Кнопки под вопросом. К вопросу вернулись: прежний ответ можно оставить."""
+
+    def button(text: str, *, keep: bool) -> InlineKeyboardButton:
+        return InlineKeyboardButton(
+            text=text, callback_data=StepButton(step=step, keep=keep).pack()
+        )
+
     skip = BookingButton(action="no_point").pack()
     return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=texts.REMOVE_VALUE, callback_data=skip)]]
+        inline_keyboard=[
+            *([[button(texts.keep_answer(kept, KEPT_SHOWN), keep=True)]] if kept else []),
+            *(
+                [[InlineKeyboardButton(text=texts.REMOVE_VALUE, callback_data=skip)]]
+                if can_skip
+                else []
+            ),
+            *([[button(texts.BACK, keep=False)]] if can_go_back else []),
+        ]
     )
 
 
@@ -75,7 +100,12 @@ def ready_keyboard(game_id: int, map_point: str | None) -> InlineKeyboardMarkup:
             *([[map_button(map_point)]] if map_point else []),
             [button(texts.BOOKING_SAVE, "save"), button(texts.BOOKING_ADD_END, "end")],
             [button(texts.BOOKING_ADD_MAP_POINT, "point")],
-            [_give_up(game_id)],
+            [
+                InlineKeyboardButton(
+                    text=texts.BACK, callback_data=StepButton(step="ready", keep=False).pack()
+                ),
+                _give_up(game_id),
+            ],
         ]
     )
 

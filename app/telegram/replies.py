@@ -66,7 +66,10 @@ def choose_chat_keyboard(request_id: int) -> ReplyKeyboardMarkup:
         request_id=request_id, chat_is_channel=False, bot_is_member=True, request_title=True
     )
     return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=texts.CHOOSE_CHAT_BUTTON, request_chat=request)]],
+        keyboard=[
+            [KeyboardButton(text=texts.CHOOSE_CHAT_BUTTON, request_chat=request)],
+            [KeyboardButton(text=texts.BACK)],
+        ],
         resize_keyboard=True,
         one_time_keyboard=True,
     )
